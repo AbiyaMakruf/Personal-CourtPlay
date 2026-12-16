@@ -1,15 +1,21 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
+  ArrowDownUp,
   Calendar,
   CheckSquare,
+  ChevronDown,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  ChevronUp,
   Copy,
   Filter,
   Flag,
+  Layers,
   MapPin,
   MoreVertical,
   Plus,
@@ -25,6 +31,21 @@ import SelectField from '@/components/SelectField';
 import { useApp } from '@/context/AppContext';
 import { FORMAT_DEFINITIONS, Tournament } from '@/types/tournament';
 import { getFormatDef } from '@/lib/matchmaker';
+
+type HomeSortBy = 'date_desc' | 'date_asc' | 'updated_desc' | 'name_asc' | 'players_desc' | 'off';
+type HomeGroupBy = 'month' | 'format' | 'location' | 'status' | 'off';
+
+const VALID_SORT_OPTIONS: HomeSortBy[] = [
+  'date_desc',
+  'date_asc',
+  'updated_desc',
+  'name_asc',
+  'players_desc',
+  'off',
+];
+const VALID_GROUP_OPTIONS: HomeGroupBy[] = ['month', 'format', 'location', 'status', 'off'];
+const HOME_SORT_STORAGE_KEY = 'mcpadel_home_sort';
+const HOME_GROUP_STORAGE_KEY = 'mcpadel_home_group';
 
 export default function HomePage() {
   const router = useRouter();
@@ -52,6 +73,45 @@ export default function HomePage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
   const [showBulkFinishConfirm, setShowBulkFinishConfirm] = useState(false);
+  const [sortBy, setSortBy] = useState<HomeSortBy>('date_desc');
+  const [groupBy, setGroupBy] = useState<HomeGroupBy>('month');
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    try {
+      const savedSort = window.localStorage.getItem(HOME_SORT_STORAGE_KEY) as HomeSortBy | null;
+      if (savedSort && VALID_SORT_OPTIONS.includes(savedSort)) {
+        setSortBy(savedSort);
+      }
+      const savedGroup = window.localStorage.getItem(HOME_GROUP_STORAGE_KEY) as HomeGroupBy | null;
+      if (savedGroup && VALID_GROUP_OPTIONS.includes(savedGroup)) {
+        setGroupBy(savedGroup);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleSortChange = (next: HomeSortBy) => {
+    haptic();
+    setSortBy(next);
+    try {
+      window.localStorage.setItem(HOME_SORT_STORAGE_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleGroupChange = (next: HomeGroupBy) => {
+    haptic();
+    setGroupBy(next);
+    setCollapsedGroups({});
+    try {
+      window.localStorage.setItem(HOME_GROUP_STORAGE_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const filteredTournaments = useMemo(() => {
     return tournaments.filter((t) => {
@@ -65,9 +125,53 @@ export default function HomePage() {
     });
   }, [tournaments, statusTab, formatFilter, nameQuery]);
 
+  const sortedTournaments = useMemo(() => {
+    if (sortBy === 'off') return filteredTournaments;
+    const copy = [...filteredTournaments];
+    const safeTime = (iso: string | undefined) => {
+      if (!iso) return NaN;
+      return new Date(iso).getTime();
+    };
+    copy.sort((a, b) => {
+      if (sortBy === 'date_desc' || sortBy === 'date_asc') {
+        const ta = safeTime(a.date);
+        const tb = safeTime(b.date);
+        const validA = !Number.isNaN(ta);
+        const validB = !Number.isNaN(tb);
+        if (!validA && !validB) return 0;
+        if (!validA) return 1;
+        if (!validB) return -1;
+        return sortBy === 'date_desc' ? tb - ta : ta - tb;
+      }
+      if (sortBy === 'updated_desc') {
+        const ta = safeTime(a.updatedAt || a.createdAt || a.date);
+        const tb = safeTime(b.updatedAt || b.createdAt || b.date);
+        const validA = !Number.isNaN(ta);
+        const validB = !Number.isNaN(tb);
+        if (!validA && !validB) return 0;
+        if (!validA) return 1;
+        if (!validB) return -1;
+        return tb - ta;
+      }
+      if (sortBy === 'name_asc') {
+        return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+      }
+      if (sortBy === 'players_desc') {
+        const diff = b.participants.length - a.participants.length;
+        if (diff !== 0) return diff;
+        const ta = safeTime(a.date);
+        const tb = safeTime(b.date);
+        if (!Number.isNaN(ta) && !Number.isNaN(tb)) return tb - ta;
+        return 0;
+      }
+      return 0;
+    });
+    return copy;
+  }, [filteredTournaments, sortBy]);
+
   const filteredIds = useMemo(
-    () => filteredTournaments.map((t) => t.id),
-    [filteredTournaments]
+    () => sortedTournaments.map((t) => t.id),
+    [sortedTournaments]
   );
   const allFilteredSelected =
     filteredIds.length > 0 && filteredIds.every((id) => selectedIds.includes(id));
@@ -88,24 +192,74 @@ export default function HomePage() {
     }
   };
 
-  // Group by Month Year
-  const grouped = useMemo(() => {
-    const map = new Map<string, Tournament[]>();
-    for (const t of filteredTournaments) {
-      const d = new Date(t.date);
-      const label = isNaN(d.getTime())
-        ? isId
-          ? 'Terbaru'
-          : 'Recent'
-        : d.toLocaleDateString(isId ? 'id-ID' : 'en-US', {
+  const groupedSections = useMemo(() => {
+    if (groupBy === 'off') {
+      return sortedTournaments.length > 0
+        ? [{ key: '__all__', label: '', items: sortedTournaments }]
+        : [];
+    }
+
+    const map = new Map<string, { key: string; label: string; items: Tournament[] }>();
+    for (const t of sortedTournaments) {
+      let key = '';
+      let label = '';
+
+      if (groupBy === 'month') {
+        const d = new Date(t.date);
+        if (Number.isNaN(d.getTime())) {
+          key = '__recent__';
+          label = isId ? 'Terbaru' : 'Recent';
+        } else {
+          key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          label = d.toLocaleDateString(isId ? 'id-ID' : 'en-US', {
             month: 'long',
             year: 'numeric',
           });
-      if (!map.has(label)) map.set(label, []);
-      map.get(label)!.push(t);
+        }
+      } else if (groupBy === 'format') {
+        key = t.format;
+        label = getFormatDef(t.format).name;
+      } else if (groupBy === 'location') {
+        const loc = (t.location || '').trim();
+        key = loc ? loc.toLowerCase() : '__no_loc__';
+        label = loc || (isId ? 'Tanpa Lokasi' : 'No Location');
+      } else if (groupBy === 'status') {
+        key = t.status;
+        label =
+          t.status === 'active'
+            ? isId
+              ? 'Aktif'
+              : 'Active'
+            : isId
+            ? 'Selesai'
+            : 'Finished';
+      }
+
+      if (!map.has(key)) {
+        map.set(key, { key, label, items: [] });
+      }
+      map.get(key)!.items.push(t);
     }
-    return Array.from(map.entries());
-  }, [filteredTournaments, isId]);
+    return Array.from(map.values());
+  }, [sortedTournaments, groupBy, isId]);
+
+  const allGroupsCollapsed =
+    groupBy !== 'off' &&
+    groupedSections.length > 0 &&
+    groupedSections.every((g) => Boolean(collapsedGroups[g.key]));
+
+  const toggleAllGroups = () => {
+    haptic();
+    if (allGroupsCollapsed) {
+      setCollapsedGroups({});
+    } else {
+      const next: Record<string, boolean> = {};
+      for (const g of groupedSections) {
+        next[g.key] = true;
+      }
+      setCollapsedGroups(next);
+    }
+  };
 
   return (
     <AppShell>
@@ -178,6 +332,90 @@ export default function HomePage() {
             <Filter className="h-4 w-4" />
           </button>
         </div>
+
+        {/* Sort By & Group By Bar */}
+        {tournaments.length > 0 && (
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="relative">
+                <ArrowDownUp className="pointer-events-none absolute left-3 top-1/2 z-10 h-3.5 w-3.5 -translate-y-1/2 text-[var(--primary)]" />
+                <SelectField
+                  aria-label={isId ? 'Urutkan turnamen' : 'Sort tournaments'}
+                  value={sortBy}
+                  onChange={(e) => handleSortChange(e.target.value as HomeSortBy)}
+                  className="w-full rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface)] py-2 pl-8 pr-7 text-xs font-bold text-[var(--text-primary)] outline-none"
+                >
+                  <option value="date_desc">
+                    {isId ? 'Sort: Tanggal Terbaru' : 'Sort: Date (Newest)'}
+                  </option>
+                  <option value="date_asc">
+                    {isId ? 'Sort: Tanggal Terlama' : 'Sort: Date (Oldest)'}
+                  </option>
+                  <option value="updated_desc">
+                    {isId ? 'Sort: Terakhir Diubah' : 'Sort: Last Updated'}
+                  </option>
+                  <option value="name_asc">
+                    {isId ? 'Sort: Nama (A–Z)' : 'Sort: Name (A–Z)'}
+                  </option>
+                  <option value="players_desc">
+                    {isId ? 'Sort: Pemain Terbanyak' : 'Sort: Most Players'}
+                  </option>
+                  <option value="off">{isId ? 'Sort: Off' : 'Sort: Off'}</option>
+                </SelectField>
+              </div>
+
+              <div className="relative">
+                <Layers className="pointer-events-none absolute left-3 top-1/2 z-10 h-3.5 w-3.5 -translate-y-1/2 text-[var(--primary)]" />
+                <SelectField
+                  aria-label={isId ? 'Kelompokkan turnamen' : 'Group tournaments'}
+                  value={groupBy}
+                  onChange={(e) => handleGroupChange(e.target.value as HomeGroupBy)}
+                  className="w-full rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface)] py-2 pl-8 pr-7 text-xs font-bold text-[var(--text-primary)] outline-none"
+                >
+                  <option value="month">
+                    {isId ? 'Grup: Bulan & Tahun' : 'Group: Month & Year'}
+                  </option>
+                  <option value="format">
+                    {isId ? 'Grup: Format' : 'Group: Format'}
+                  </option>
+                  <option value="location">
+                    {isId ? 'Grup: Lokasi' : 'Group: Location'}
+                  </option>
+                  <option value="status">
+                    {isId ? 'Grup: Status' : 'Group: Status'}
+                  </option>
+                  <option value="off">{isId ? 'Grup: Off' : 'Group: Off'}</option>
+                </SelectField>
+              </div>
+            </div>
+
+            {groupBy !== 'off' && groupedSections.length > 0 && (
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[11px] font-semibold text-[var(--text-muted)]">
+                  {groupedSections.length} {isId ? 'grup' : 'groups'} · {sortedTournaments.length}{' '}
+                  {isId ? 'turnamen' : 'tournaments'}
+                </span>
+                <button
+                  type="button"
+                  onClick={toggleAllGroups}
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--border-warm)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-bold text-[var(--primary)] active:scale-95 transition"
+                >
+                  {allGroupsCollapsed ? (
+                    <>
+                      <ChevronsUpDown className="h-3 w-3" />
+                      {isId ? 'Buka Semua' : 'Expand All'}
+                    </>
+                  ) : (
+                    <>
+                      <ChevronsDownUp className="h-3 w-3" />
+                      {isId ? 'Tutup Semua' : 'Collapse All'}
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Multi-Select Bulk Action Bar */}
         {selectMode && (
@@ -293,7 +531,7 @@ export default function HomePage() {
             />
           ))}
         </div>
-      ) : grouped.length === 0 ? (
+      ) : sortedTournaments.length === 0 ? (
         <div className="mt-8 rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-7 text-center shadow-sm space-y-4">
           <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-[var(--gold-soft)] p-1.5 ring-2 ring-[var(--gold)]/60">
             <img
@@ -325,15 +563,42 @@ export default function HomePage() {
           </div>
         </div>
       ) : (
-        <div className="mt-5 space-y-6">
-          {grouped.map(([monthLabel, list]) => (
-            <section key={monthLabel} className="space-y-3">
-              <h2 className="px-1 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                {monthLabel}
-              </h2>
+        <div className="mt-4 space-y-4">
+          {groupedSections.map((section) => {
+            const isCollapsed = groupBy !== 'off' && Boolean(collapsedGroups[section.key]);
+            return (
+              <section key={section.key} className="space-y-2.5">
+                {groupBy !== 'off' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptic();
+                      setCollapsedGroups((prev) => ({
+                        ...prev,
+                        [section.key]: !prev[section.key],
+                      }));
+                    }}
+                    className="flex w-full items-center justify-between gap-2 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-left shadow-2xs active:scale-[0.99] transition"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="truncate text-xs font-extrabold uppercase tracking-wider text-[var(--primary)]">
+                        {section.label}
+                      </span>
+                      <span className="shrink-0 rounded-full bg-[var(--gold-soft)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--primary)]">
+                        {section.items.length}
+                      </span>
+                    </div>
+                    {isCollapsed ? (
+                      <ChevronDown className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+                    ) : (
+                      <ChevronUp className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+                    )}
+                  </button>
+                )}
 
-              <div className="space-y-3">
-                {list.map((t) => {
+                {!isCollapsed && (
+                  <div className="space-y-3">
+                    {section.items.map((t) => {
                   const def = getFormatDef(t.format);
                   const dateFormatted = new Date(t.date).toLocaleString(
                     isId ? 'id-ID' : 'en-US',
@@ -490,9 +755,11 @@ export default function HomePage() {
                     </div>
                   );
                 })}
-              </div>
-            </section>
-          ))}
+                  </div>
+                )}
+              </section>
+            );
+          })}
         </div>
       )}
 
