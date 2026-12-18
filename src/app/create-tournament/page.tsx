@@ -102,6 +102,11 @@ export default function CreateTournamentPage() {
     id: string;
     name: string;
   } | null>(null);
+  const [pendingModeSwitch, setPendingModeSwitch] = useState<{
+    nextFormat?: TournamentFormatId;
+    nextCustomType?: 'players' | 'teams';
+    toTeam: boolean;
+  } | null>(null);
 
   // Format-specific settings
   const [mixGroupDisplay, setMixGroupDisplay] = useState<'gender' | 'group'>('gender');
@@ -134,11 +139,30 @@ export default function CreateTournamentPage() {
     null
   );
 
+  const computeIsTeamMode = (fmt: TournamentFormatId, customType: 'players' | 'teams') =>
+    getFormatDef(fmt).isTeam ||
+    ((fmt === 'custom' || fmt === 'club_custom') && customType === 'teams');
+
   const formatDef = useMemo(() => getFormatDef(format), [format]);
-  const isTeamMode =
-    formatDef.isTeam ||
-    ((format === 'custom' || format === 'club_custom') &&
-      customParticipantType === 'teams');
+  const isTeamMode = computeIsTeamMode(format, customParticipantType);
+
+  const requestFormatChange = (nextFormat: TournamentFormatId) => {
+    const nextIsTeam = computeIsTeamMode(nextFormat, customParticipantType);
+    if (participants.length > 0 && nextIsTeam !== isTeamMode) {
+      setPendingModeSwitch({ nextFormat, toTeam: nextIsTeam });
+      return;
+    }
+    setFormat(nextFormat);
+  };
+
+  const requestCustomTypeChange = (nextType: 'players' | 'teams') => {
+    const nextIsTeam = computeIsTeamMode(format, nextType);
+    if (participants.length > 0 && nextIsTeam !== isTeamMode) {
+      setPendingModeSwitch({ nextCustomType: nextType, toTeam: nextIsTeam });
+      return;
+    }
+    setCustomParticipantType(nextType);
+  };
   const playersPerCourt = isTeamMode || formatDef.isSingle ? 2 : 4;
   const minRequiredPlayers = formatDef.hasCourts
     ? Math.max(formatDef.minParticipants, courtCount * playersPerCourt)
@@ -404,7 +428,7 @@ export default function CreateTournamentPage() {
               value={format}
               onChange={(val) => {
                 haptic();
-                setFormat(val);
+                requestFormatChange(val);
               }}
             />
             <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
@@ -927,7 +951,10 @@ export default function CreateTournamentPage() {
                 <button
                   key={pt}
                   type="button"
-                  onClick={() => setCustomParticipantType(pt)}
+                  onClick={() => {
+                    haptic();
+                    requestCustomTypeChange(pt);
+                  }}
                   className={`rounded-xl py-2 text-xs font-bold capitalize border ${
                     customParticipantType === pt
                       ? 'border-[var(--primary)] bg-[var(--primary)] text-[#F7F2E7]'
@@ -1774,6 +1801,63 @@ export default function CreateTournamentPage() {
                 className="rounded-xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[#F7F2E7] disabled:opacity-50"
               >
                 {isId ? 'Simpan' : 'Save'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Format Switch (Individual <-> Team) Confirmation Modal */}
+      {pendingModeSwitch && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            className="w-full max-w-sm rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-6 shadow-2xl space-y-4 animate-mc-pop text-center"
+          >
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--warning-soft)] text-[var(--warning)]">
+              <AlertTriangle className="h-6 w-6" />
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="font-display text-lg font-extrabold text-[var(--primary)]">
+                {isId ? 'Ganti Tipe Format?' : 'Switch Format Type?'}
+              </h3>
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                {pendingModeSwitch.toTeam
+                  ? isId
+                    ? `Daftar ${participants.length} pemain saat ini akan dikosongkan menjadi 0 karena format baru menggunakan pasangan tim (Fix Partner). Lanjutkan?`
+                    : `Your current ${participants.length} players will be cleared to 0 because the new format uses fixed teams. Continue?`
+                  : isId
+                  ? `Daftar ${participants.length} tim saat ini akan dikosongkan menjadi 0 karena format baru menggunakan pemain individu. Lanjutkan?`
+                  : `Your current ${participants.length} teams will be cleared to 0 because the new format uses individual players. Continue?`}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingModeSwitch(null)}
+                className="rounded-xl border border-[var(--border-warm)] py-2.5 text-xs font-bold"
+              >
+                {isId ? 'Batal' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  haptic([12, 24]);
+                  if (pendingModeSwitch.nextFormat) {
+                    setFormat(pendingModeSwitch.nextFormat);
+                  }
+                  if (pendingModeSwitch.nextCustomType) {
+                    setCustomParticipantType(pendingModeSwitch.nextCustomType);
+                  }
+                  setParticipants([]);
+                  setReclubResult(null);
+                  setAlertModal(null);
+                  setPendingModeSwitch(null);
+                }}
+                className="rounded-xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[#F7F2E7]"
+              >
+                {isId ? 'Ganti & Kosongkan' : 'Switch & Clear'}
               </button>
             </div>
           </div>

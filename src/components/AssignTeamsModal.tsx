@@ -13,7 +13,6 @@ interface AssignTeamsModalProps {
 interface TeamSlot {
   id: string;
   members: [number | null, number | null];
-  customName: string;
 }
 
 function autoTeamName(p1: string, p2: string): string {
@@ -35,13 +34,11 @@ export default function AssignTeamsModal({
   const { haptic, settings } = useApp();
   const isId = settings.language === 'id';
 
-  const [nameMode, setNameMode] = useState<'auto' | 'custom'>('auto');
   const [teams, setTeams] = useState<TeamSlot[]>(() => {
     const initialCount = Math.max(1, Math.floor(players.length / 2));
     return Array.from({ length: initialCount }, (_, i) => ({
       id: `slot_${i}`,
       members: [null, null],
-      customName: '',
     }));
   });
 
@@ -135,7 +132,7 @@ export default function AssignTeamsModal({
     haptic();
     setTeams((prev) => [
       ...prev,
-      { id: `slot_${prev.length}_${Date.now()}`, members: [null, null], customName: '' },
+      { id: `slot_${prev.length}_${Date.now()}`, members: [null, null] },
     ]);
   };
 
@@ -145,9 +142,6 @@ export default function AssignTeamsModal({
     const finalNames = completeTeams.map((t) => {
       const p1 = players[t.members[0]!] || '';
       const p2 = players[t.members[1]!] || '';
-      if (nameMode === 'custom' && t.customName.trim()) {
-        return t.customName.trim();
-      }
       return autoTeamName(p1, p2);
     });
     onConfirm(finalNames);
@@ -179,43 +173,7 @@ export default function AssignTeamsModal({
         </div>
 
         {/* Controls Bar */}
-        <div className="border-b border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-5 py-3 space-y-2.5 shrink-0">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[var(--text-secondary)]">
-              {isId ? 'Nama tim' : 'Team name'}
-            </span>
-            <div className="grid grid-cols-2 rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-0.5">
-              <button
-                type="button"
-                onClick={() => {
-                  haptic();
-                  setNameMode('auto');
-                }}
-                className={`rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${
-                  nameMode === 'auto'
-                    ? 'bg-[var(--primary)] text-[#F7F2E7]'
-                    : 'text-[var(--text-secondary)]'
-                }`}
-              >
-                Auto (A &amp; B)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  haptic();
-                  setNameMode('custom');
-                }}
-                className={`rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${
-                  nameMode === 'custom'
-                    ? 'bg-[var(--primary)] text-[#F7F2E7]'
-                    : 'text-[var(--text-secondary)]'
-                }`}
-              >
-                {isId ? 'Kustom' : 'Custom'}
-              </button>
-            </div>
-          </div>
-
+        <div className="border-b border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-5 py-3 shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs">
               <span className="font-bold text-[var(--text-primary)]">
@@ -280,32 +238,9 @@ export default function AssignTeamsModal({
                     <span className="text-xs font-extrabold text-[var(--text-muted)] shrink-0">
                       {idx + 1}.
                     </span>
-                    {nameMode === 'custom' ? (
-                      <input
-                        type="text"
-                        value={team.customName}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setTeams((prev) =>
-                            prev.map((item) =>
-                              item.id === team.id ? { ...item, customName: val } : item
-                            )
-                          );
-                        }}
-                        placeholder={
-                          p0 && p1
-                            ? autoTeamName(p0, p1)
-                            : isId
-                            ? `Nama Tim ${idx + 1}`
-                            : `Team ${idx + 1} Name`
-                        }
-                        className="w-full min-w-0 rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-base font-bold outline-none focus:border-[var(--primary)]"
-                      />
-                    ) : (
-                      <span className="text-sm font-extrabold text-[var(--primary)] truncate">
-                        {autoPreview}
-                      </span>
-                    )}
+                    <span className="text-sm font-extrabold text-[var(--primary)] truncate">
+                      {autoPreview}
+                    </span>
                   </div>
                   <span
                     className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
