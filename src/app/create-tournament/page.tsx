@@ -6,6 +6,8 @@ import {
   AlertTriangle,
   ChevronDown,
   ChevronUp,
+  ClipboardPaste,
+  Edit3,
   Info,
   MapPin,
   Minus,
@@ -18,6 +20,7 @@ import {
 import AppShell from '@/components/AppShell';
 import SelectField from '@/components/SelectField';
 import MatchTypePicker from '@/components/MatchTypePicker';
+import AssignTeamsModal from '@/components/AssignTeamsModal';
 import { useApp } from '@/context/AppContext';
 import { generateShortCode } from '@/lib/storage';
 import {
@@ -92,6 +95,13 @@ export default function CreateTournamentPage() {
     waitlist: string[];
   } | null>(null);
   const [includeWaitlist, setIncludeWaitlist] = useState(false);
+  const [pasteFeedback, setPasteFeedback] = useState('');
+  const [pendingAssignPlayers, setPendingAssignPlayers] = useState<string[] | null>(null);
+  const [pendingAssignMode, setPendingAssignMode] = useState<'replace' | 'append'>('replace');
+  const [editingParticipant, setEditingParticipant] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
   // Format-specific settings
   const [mixGroupDisplay, setMixGroupDisplay] = useState<'gender' | 'group'>('gender');
@@ -167,6 +177,12 @@ export default function CreateTournamentPage() {
       .filter(Boolean);
     if (lines.length === 0) return;
     haptic();
+    if (isTeamMode) {
+      setPendingAssignPlayers(lines);
+      setPendingAssignMode('append');
+      setShowBulkModal(false);
+      return;
+    }
     const imported: Participant[] = lines.map((line, i) => ({
       id: uid('p'),
       name: line,
@@ -1192,9 +1208,21 @@ export default function CreateTournamentPage() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => {
+                      haptic();
+                      setEditingParticipant({ id: p.id, name: p.name });
+                    }}
+                    aria-label={`${isId ? 'Ubah nama' : 'Edit name'} ${p.name}`}
+                    className="text-[var(--text-secondary)] hover:text-[var(--primary)] p-1"
+                  >
+                    <Edit3 className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
                     onClick={() =>
                       setParticipants(participants.filter((item) => item.id !== p.id))
                     }
+                    aria-label={`${isId ? 'Hapus' : 'Delete'} ${p.name}`}
                     className="text-[var(--danger)] p-1"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -1415,17 +1443,65 @@ export default function CreateTournamentPage() {
                     </>
                   )}
                 </p>
-                <textarea
-                  rows={4}
-                  value={reclubInput}
-                  onChange={(e) => setReclubInput(e.target.value)}
-                  placeholder={
-                    isId
-                      ? 'Tempel pesan Reclub beserta RSVP: https://reclub.co/id/m/...'
-                      : 'Paste Reclub invite text with RSVP: https://reclub.co/id/m/...'
-                  }
-                  className="w-full rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] p-3 text-xs outline-none"
-                />
+                <div className="relative">
+                  <textarea
+                    rows={4}
+                    value={reclubInput}
+                    onChange={(e) => {
+                      setReclubInput(e.target.value);
+                      if (pasteFeedback) setPasteFeedback('');
+                    }}
+                    placeholder={
+                      isId
+                        ? 'Tempel pesan Reclub beserta RSVP: https://reclub.co/id/m/...'
+                        : 'Paste Reclub invite text with RSVP: https://reclub.co/id/m/...'
+                    }
+                    className="w-full rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] py-3 pl-3 pr-12 text-xs outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      haptic();
+                      setPasteFeedback('');
+                      setReclubError('');
+                      try {
+                        if (!navigator.clipboard?.readText) {
+                          setPasteFeedback(
+                            isId
+                              ? 'Browser tidak mendukung tempel otomatis, silakan tempel manual.'
+                              : 'Clipboard paste not supported here, please paste manually.'
+                          );
+                          return;
+                        }
+                        const text = await navigator.clipboard.readText();
+                        if (!text.trim()) {
+                          setPasteFeedback(
+                            isId ? 'Clipboard masih kosong.' : 'Clipboard is empty.'
+                          );
+                          return;
+                        }
+                        setReclubInput(text.trim());
+                      } catch {
+                        setPasteFeedback(
+                          isId
+                            ? 'Izin clipboard ditolak. Silakan tap & tempel manual.'
+                            : 'Clipboard access denied. Please tap & paste manually.'
+                        );
+                      }
+                    }}
+                    aria-label={isId ? 'Tempel dari clipboard' : 'Paste from clipboard'}
+                    title={isId ? 'Tempel dari clipboard' : 'Paste from clipboard'}
+                    className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] text-[var(--primary)] shadow-2xs hover:bg-[var(--bg-elevated)] active:scale-95 transition"
+                  >
+                    <ClipboardPaste className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {pasteFeedback && (
+                  <p className="text-[11px] font-semibold text-[var(--text-muted)]">
+                    {pasteFeedback}
+                  </p>
+                )}
 
                 {reclubError && (
                   <p className="rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-xs font-bold text-[var(--danger)]">
@@ -1519,6 +1595,12 @@ export default function CreateTournamentPage() {
                         const toAdd = includeWaitlist
                           ? [...reclubResult.confirmed, ...reclubResult.waitlist]
                           : reclubResult.confirmed;
+                        if (isTeamMode) {
+                          setPendingAssignPlayers(toAdd);
+                          setPendingAssignMode('replace');
+                          setShowBulkModal(false);
+                          return;
+                        }
                         const imported: Participant[] = toAdd.map((nm, i) => ({
                           id: uid('p'),
                           name: nm,
@@ -1537,11 +1619,23 @@ export default function CreateTournamentPage() {
                       }}
                       className="w-full rounded-xl bg-[var(--gold)] py-2.5 text-xs font-extrabold text-[#2A1215]"
                     >
-                      {isId ? 'Impor' : 'Import'}{' '}
-                      {includeWaitlist
-                        ? reclubResult.confirmed.length + reclubResult.waitlist.length
-                        : reclubResult.confirmed.length}{' '}
-                      {isId ? 'Pemain' : 'Players'}
+                      {isTeamMode
+                        ? isId
+                          ? `Lanjut Pasangkan Tim (${
+                              includeWaitlist
+                                ? reclubResult.confirmed.length + reclubResult.waitlist.length
+                                : reclubResult.confirmed.length
+                            })`
+                          : `Assign Teams (${
+                              includeWaitlist
+                                ? reclubResult.confirmed.length + reclubResult.waitlist.length
+                                : reclubResult.confirmed.length
+                            })`
+                        : `${isId ? 'Impor' : 'Import'} ${
+                            includeWaitlist
+                              ? reclubResult.confirmed.length + reclubResult.waitlist.length
+                              : reclubResult.confirmed.length
+                          } ${isId ? 'Pemain' : 'Players'}`}
                     </button>
                   </div>
                 )}
@@ -1569,6 +1663,119 @@ export default function CreateTournamentPage() {
                 </button>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Assign Teams Modal for Fix Partner / Team Formats */}
+      {pendingAssignPlayers && (
+        <AssignTeamsModal
+          players={pendingAssignPlayers}
+          onBack={() => {
+            setPendingAssignPlayers(null);
+            setShowBulkModal(true);
+          }}
+          onConfirm={(teamNames) => {
+            const importedTeams: Participant[] = teamNames.map((teamName, i) => ({
+              id: uid('p'),
+              name: teamName,
+              gender: i % 2 === 0 ? 'M' : 'F',
+              club: i % 2 === 0 ? 'A' : 'B',
+              groupId:
+                format === 'group_stage'
+                  ? groups[i % groups.length]?.id || groups[0]?.id
+                  : undefined,
+              isGuest: formatDef.supportsGuest && i === 0 && pendingAssignMode === 'replace',
+              attendance: 'active',
+            }));
+            if (pendingAssignMode === 'replace') {
+              setParticipants(importedTeams);
+              setReclubResult(null);
+            } else {
+              setParticipants((prev) => [...prev, ...importedTeams]);
+              setBulkText('');
+            }
+            setPendingAssignPlayers(null);
+            setAlertModal(null);
+          }}
+        />
+      )}
+
+      {/* Rename Participant / Team Modal */}
+      {editingParticipant && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4">
+          <div className="w-full max-w-xs rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 space-y-4 animate-mc-pop">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-base font-bold text-[var(--primary)]">
+                {isTeamMode
+                  ? isId
+                    ? 'Ubah Nama Tim'
+                    : 'Rename Team'
+                  : isId
+                  ? 'Ubah Nama Pemain'
+                  : 'Rename Player'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingParticipant(null)}
+                aria-label={isId ? 'Tutup' : 'Close'}
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--bg-elevated)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="relative">
+              <input
+                type="text"
+                autoFocus
+                value={editingParticipant.name}
+                onChange={(e) =>
+                  setEditingParticipant((prev) =>
+                    prev ? { ...prev, name: e.target.value } : null
+                  )
+                }
+                className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] py-2.5 pl-3.5 pr-9 text-base font-semibold outline-none focus:border-[var(--primary)]"
+              />
+              {editingParticipant.name && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditingParticipant((prev) => (prev ? { ...prev, name: '' } : null))
+                  }
+                  aria-label={isId ? 'Kosongkan nama' : 'Clear name'}
+                  className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--bg-elevated)] text-[var(--text-muted)]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingParticipant(null)}
+                className="rounded-xl border border-[var(--border-warm)] py-2.5 text-xs font-bold"
+              >
+                {isId ? 'Batal' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                disabled={!editingParticipant.name.trim()}
+                onClick={() => {
+                  const trimmed = editingParticipant.name.trim();
+                  if (!trimmed) return;
+                  haptic();
+                  setParticipants((prev) =>
+                    prev.map((item) =>
+                      item.id === editingParticipant.id ? { ...item, name: trimmed } : item
+                    )
+                  );
+                  setEditingParticipant(null);
+                }}
+                className="rounded-xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[#F7F2E7] disabled:opacity-50"
+              >
+                {isId ? 'Simpan' : 'Save'}
+              </button>
+            </div>
           </div>
         </div>
       )}
