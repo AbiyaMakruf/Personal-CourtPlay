@@ -110,3 +110,151 @@ body {
 .animate-mc-pop {
   animation: mc-pop 0.18s ease-out forwards;
 }
+
+/* Live Link Intro Animations */
+@keyframes mc-intro-fade-up {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mc-intro-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mc-intro-spin-reverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes mc-intro-shimmer {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-18deg);
+  }
+  100% {
+    transform: translate3d(220%, 0, 0) skewX(-18deg);
+  }
+}
+
+@keyframes mc-intro-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes mc-intro-ball-arc {
+  0%,
+  100% {
+    transform: translate3d(-66px, 24px, 0) scale(0.95);
+  }
+  25% {
+    transform: translate3d(0px, -28px, 0) scale(1.08);
+  }
+  50% {
+    transform: translate3d(66px, 24px, 0) scale(0.95);
+  }
+  75% {
+    transform: translate3d(0px, -22px, 0) scale(1.06);
+  }
+}
+
+@keyframes mc-intro-ball-shadow {
+  0%,
+  100% {
+    transform: translate3d(-66px, 0, 0) scaleX(1);
+    opacity: 0.4;
+  }
+  25% {
+    transform: translate3d(0px, 0, 0) scaleX(0.5);
+    opacity: 0.16;
+  }
+  50% {
+    transform: translate3d(66px, 0, 0) scaleX(1);
+    opacity: 0.4;
+  }
+  75% {
+    transform: translate3d(0px, 0, 0) scaleX(0.55);
+    opacity: 0.18;
+  }
+}
+
+@keyframes mc-intro-pulse-ring {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+@keyframes mc-intro-streak {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+  20%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+    opacity: 0;
+  }
+}
+
+.mc-intro-fade-up {
+  opacity: 0;
+  animation: mc-intro-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mc-intro-spin {
+  animation: mc-intro-spin 9s linear infinite;
+}
+
+.mc-intro-spin-reverse {
+  animation: mc-intro-spin-reverse 13s linear infinite;
+}
+
+.mc-intro-shimmer {
+  animation: mc-intro-shimmer 2.1s ease-in-out infinite;
+}
+
+.mc-intro-progress {
+  transform-origin: left center;
+  animation: mc-intro-progress var(--mc-intro-duration, 2400ms) linear forwards;
+}
+
+.mc-intro-ball-arc {
+  animation: mc-intro-ball-arc 1.25s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.mc-intro-ball-shadow {
+  animation: mc-intro-ball-shadow 1.25s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.mc-intro-pulse-ring {
+  animation: mc-intro-pulse-ring 1.6s ease-out infinite;
+}
+
+.mc-intro-streak {
+  animation: mc-intro-streak 1.4s ease-in-out infinite;
+}
