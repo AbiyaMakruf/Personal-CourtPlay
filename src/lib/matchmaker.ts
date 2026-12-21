@@ -881,11 +881,24 @@ export function generateRounds(
       const clubAAll = sortFairClub(orderedIds.filter((id) => pMap.get(id)?.club === 'A'));
       const clubBAll = sortFairClub(orderedIds.filter((id) => pMap.get(id)?.club === 'B'));
       const sideCount = teamBased || singleBased ? 1 : 2;
-      const clubMatches = Math.min(
+      let clubMatches = Math.min(
         possibleMatches,
         Math.floor(clubAAll.length / sideCount),
         Math.floor(clubBAll.length / sideCount)
       );
+      if (!isMexicano && (tournament.settings.americanoCourtUsage || 'fill_all') === 'allow_fewer') {
+        const clubPlan = estimateAmericanoFullPlan(
+          tournament.format,
+          activeParticipants.length,
+          tournament.courts.length,
+          'allow_fewer',
+          { clubACount: clubAAll.length, clubBCount: clubBAll.length }
+        );
+        const existingClubMatches = allRounds.reduce((s, r) => s + r.matches.length, 0);
+        if (existingClubMatches < clubPlan.exactUniqueMatches) {
+          clubMatches = Math.min(clubMatches, clubPlan.exactUniqueMatches - existingClubMatches);
+        }
+      }
 
       let selA = clubAAll.slice(0, clubMatches * sideCount);
       let selB = clubBAll.slice(0, clubMatches * sideCount);
