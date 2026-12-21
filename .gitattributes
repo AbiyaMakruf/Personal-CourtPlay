@@ -1,0 +1,12 @@
+# Normalize line endings across Windows (CRLF) and macOS (LF)
+* text=auto eol=lf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.xlsx binary
