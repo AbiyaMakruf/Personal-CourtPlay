@@ -1,11 +1,12 @@
 # Project Handoff — MC Padel
 
-- **Last Updated:** 2026-12-22 02:13 +07:00
+- **Last Updated:** 2026-12-22 02:16 +07:00
 - **Last Device:** Windows
-- **Active Branch / Commit:** `main` (Windows setup + custom 404 page)
+- **Active Branch / Commit:** `main` (removed `/discover` page + updated 404)
 - **Live Production URL:** `https://mcpadel.my.id`
 
 ## Completed
+- **Remove `/discover` Page:** Deleted `src/app/discover/page.tsx` and updated `src/app/not-found.tsx` to remove the `/discover` link/`Compass` icon, replacing the secondary actions with a full-width Go Back button.
 - **Windows Environment Setup:** Installed Node.js LTS (`v26.15.1` / `npm 11.21.3`), configured Git identity (`abiyamakruf`), installed `node_modules`, linked Vercel (`abiyamakruf/mcpadel`), pulled `.env.local` (`DATABASE_URL` & `BLOB_READ_WRITE_TOKEN` verified), and updated `.gitignore` with `.vercel` and `.env*`.
 - **Custom MC Padel 404 Page (`src/app/not-found.tsx`):** Added a custom bilingual (ID/EN), light/dark-mode compatible 404 page matching MC Padel theme tokens (`--bg-page`, `--primary`, `--gold`, `.mc-net-pattern`), stylized padel court + out-of-bounds ball SVG, and Home / Go Back / Discover actions (outside `AppShell` so unauthenticated visitors see it cleanly).
 - **Multi-Device Workflow Setup:** Added `.agents/rules/multi-device-workflow.md` (`always_on`), `.gitattributes` (LF line-endings), and `HANDOFF.md`.
