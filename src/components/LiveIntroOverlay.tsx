@@ -9,7 +9,7 @@ export interface LiveIntroOverlayProps {
   variant: LiveIntroVariant;
   tournamentName: string;
   formatName: string;
-  location: string;
+  location?: string;
   status?: 'active' | 'finished';
   isId?: boolean;
   durationMs?: number;
@@ -60,6 +60,7 @@ export default function LiveIntroOverlay({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [variant, durationMs]);
 
+  const hasLocation = Boolean(location && location.trim().length > 0);
   const isExiting = phase === 'exiting';
   const liveLabel =
     status === 'active'
@@ -177,10 +178,12 @@ export default function LiveIntroOverlay({
               <Trophy className="h-3.5 w-3.5 text-[#D8B87E]" />
               {formatName}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 backdrop-blur-sm">
-              <MapPin className="h-3.5 w-3.5 text-[#D8B87E]" />
-              {location}
-            </span>
+            {hasLocation && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 backdrop-blur-sm">
+                <MapPin className="h-3.5 w-3.5 text-[#D8B87E]" />
+                {location}
+              </span>
+            )}
           </div>
 
           {/* Progress Bar */}
@@ -262,11 +265,15 @@ export default function LiveIntroOverlay({
                 <Trophy className="h-3.5 w-3.5 text-[#D8B87E]" />
                 {formatName}
               </span>
-              <span className="text-[#D8B87E]/50">&bull;</span>
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5 text-[#D8B87E]" />
-                {location}
-              </span>
+              {hasLocation && (
+                <>
+                  <span className="text-[#D8B87E]/50">&bull;</span>
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3.5 w-3.5 text-[#D8B87E]" />
+                    {location}
+                  </span>
+                </>
+              )}
             </div>
           </div>
 
@@ -351,11 +358,15 @@ export default function LiveIntroOverlay({
                 <Trophy className="h-3.5 w-3.5 text-[var(--gold)]" />
                 {formatName}
               </span>
-              <span>&bull;</span>
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5 text-[var(--gold)]" />
-                {location}
-              </span>
+              {hasLocation && (
+                <>
+                  <span>&bull;</span>
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3.5 w-3.5 text-[var(--gold)]" />
+                    {location}
+                  </span>
+                </>
+              )}
             </div>
           </div>
 

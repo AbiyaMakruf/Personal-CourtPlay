@@ -1,11 +1,12 @@
 # Project Handoff — MC Padel
 
-- **Last Updated:** 2026-12-22 02:30 +07:00
+- **Last Updated:** 2026-12-22 02:34 +07:00
 - **Last Device:** Windows
-- **Active Branch / Commit:** `main` (`/live/demo` intro animation showcase)
+- **Active Branch / Commit:** `main` (Court Reveal intro on `/live/[id]`)
 - **Live Production URL:** `https://mcpadel.my.id`
 
 ## Completed
+- **Court Reveal Intro on `/live/[id]` (`src/app/live/[id]/page.tsx`, `src/components/LiveIntroOverlay.tsx`):** Integrated the approved `court-reveal` sliding burgundy court-door intro animation onto shared live links (`/live/[id]`) with real tournament name, format, optional location (hidden when empty), and live status. Triggers once on page open (~2.4s auto-open + Skip button) and never re-triggers on background polling.
 - **Live Intro Animation Showcase (`/live/demo`):** Added reusable `src/components/LiveIntroOverlay.tsx` + GPU-accelerated keyframes in `src/app/globals.css` + standalone preview page `src/app/live/demo/page.tsx` showcasing 3 MC Padel styles (`court-reveal`, `luxury-splash`, `rally-loader`) with auto-advance (~2.4s), Skip button, Replay, Light/Dark toggle, and shareable `?style=` link copy (without modifying `/live/[id]`).
 - **Remove `/discover` Page:** Deleted `src/app/discover/page.tsx` and updated `src/app/not-found.tsx` to remove the `/discover` link/`Compass` icon, replacing the secondary actions with a full-width Go Back button.
 - **Windows Environment Setup:** Installed Node.js LTS (`v26.15.1` / `npm 11.21.3`), configured Git identity (`abiyamakruf`), installed `node_modules`, linked Vercel (`abiyamakruf/mcpadel`), pulled `.env.local` (`DATABASE_URL` & `BLOB_READ_WRITE_TOKEN` verified), and updated `.gitignore` with `.vercel` and `.env*`.

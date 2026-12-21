@@ -29,6 +29,7 @@ import PhotoLightboxModal from '@/components/PhotoLightboxModal';
 import DocPhotoThumb from '@/components/DocPhotoThumb';
 import PlayerAnalysisModal from '@/components/PlayerAnalysisModal';
 import TournamentInfoModal from '@/components/TournamentInfoModal';
+import LiveIntroOverlay from '@/components/LiveIntroOverlay';
 import { useApp } from '@/context/AppContext';
 import { decodeCompactLiveLink } from '@/lib/storage';
 import { computeLeaderboard, formatRoundLabel, getFormatDef } from '@/lib/matchmaker';
@@ -54,6 +55,7 @@ function LiveTournamentContent() {
     null
   );
   const [showInfo, setShowInfo] = useState(false);
+  const [showIntro, setShowIntro] = useState(true);
 
   const pickActiveRoundIdx = (t: Tournament) => {
     if (!t.rounds || t.rounds.length === 0) return 0;
@@ -131,33 +133,61 @@ function LiveTournamentContent() {
     [tournament]
   );
 
+  const introFormatName = tournament
+    ? getFormatDef(tournament.format).name
+    : isId
+    ? 'Skor Langsung'
+    : 'Live Score';
+  const introTournamentName = tournament?.name || 'MC Padel Live';
+  const introLocation = tournament?.location || '';
+  const introStatus = tournament?.status === 'finished' ? 'finished' : 'active';
+
+  const introOverlay = showIntro ? (
+    <LiveIntroOverlay
+      variant="court-reveal"
+      tournamentName={introTournamentName}
+      formatName={introFormatName}
+      location={introLocation}
+      status={introStatus}
+      isId={isId}
+      durationMs={2400}
+      onComplete={() => setShowIntro(false)}
+    />
+  ) : null;
+
   if ((!hydrated || !dbChecked) && !decoded && !local) {
     return (
-      <AppShell title="MC Padel Live" publicMode hideBottomNav>
-        <div className="h-40 rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] animate-pulse" />
-      </AppShell>
+      <>
+        {introOverlay}
+        <AppShell title="MC Padel Live" publicMode hideBottomNav>
+          <div className="h-40 rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] animate-pulse" />
+        </AppShell>
+      </>
     );
   }
 
   if (!tournament) {
     return (
-      <AppShell title="MC Padel Live" publicMode hideBottomNav>
-        <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-8 text-center space-y-2">
-          <img
-            src="/logo.jpeg"
-            alt="MC Padel"
-            className="mx-auto h-14 w-14 rounded-full object-cover ring-2 ring-[var(--gold)]"
-          />
-          <h1 className="font-display text-lg font-bold text-[var(--primary)]">
-            {isId ? 'Live Match Tidak Ditemukan' : 'Live Match Not Found'}
-          </h1>
-          <p className="text-xs text-[var(--text-secondary)]">
-            {isId
-              ? 'Pastikan Anda membuka link live terbaru yang dibagikan oleh organizer MC Padel.'
-              : 'Please make sure you opened the latest live link shared by the MC Padel organizer.'}
-          </p>
-        </div>
-      </AppShell>
+      <>
+        {introOverlay}
+        <AppShell title="MC Padel Live" publicMode hideBottomNav>
+          <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-8 text-center space-y-2">
+            <img
+              src="/logo.jpeg"
+              alt="MC Padel"
+              className="mx-auto h-14 w-14 rounded-full object-cover ring-2 ring-[var(--gold)]"
+            />
+            <h1 className="font-display text-lg font-bold text-[var(--primary)]">
+              {isId ? 'Live Match Tidak Ditemukan' : 'Live Match Not Found'}
+            </h1>
+            <p className="text-xs text-[var(--text-secondary)]">
+              {isId
+                ? 'Pastikan Anda membuka link live terbaru yang dibagikan oleh organizer MC Padel.'
+                : 'Please make sure you opened the latest live link shared by the MC Padel organizer.'}
+            </p>
+          </div>
+        </AppShell>
+      </>
     );
   }
 
@@ -171,7 +201,9 @@ function LiveTournamentContent() {
     tournament.status !== 'finished';
 
   return (
-    <AppShell
+    <>
+      {introOverlay}
+      <AppShell
       title={tournament.name}
       publicMode
       rightActions={
@@ -1019,6 +1051,7 @@ function LiveTournamentContent() {
         <TournamentInfoModal tournament={tournament} onClose={() => setShowInfo(false)} />
       )}
     </AppShell>
+    </>
   );
 }
 
