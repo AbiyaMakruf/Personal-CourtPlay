@@ -1,31 +1,43 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { BarChart3, Building2, ChevronDown, Eye, Smartphone, Calendar, Clock, MapPin, Trophy, Users } from 'lucide-react';
+import {
+  Activity,
+  BarChart3,
+  Building2,
+  Calendar,
+  Check,
+  ChevronDown,
+  Clock,
+  Copy,
+  Eye,
+  HeartHandshake,
+  Link2,
+  MapPin,
+  Smartphone,
+  Sparkles,
+  Trash2,
+  TrendingDown,
+  TrendingUp,
+  Trophy,
+  UserCheck,
+  UserMinus,
+  Users,
+} from 'lucide-react';
 import AppShell from '@/components/AppShell';
+import SelectField from '@/components/SelectField';
 import { useApp } from '@/context/AppContext';
-import { extractIndividualPlayerNames, isTeamBasedFormat } from '@/lib/matchmaker';
-import { Tournament } from '@/types/tournament';
+import {
+  computeFullPlayerAnalytics,
+  detectDuplicateSuggestions,
+  PLAYER_ALIASES_STORAGE_KEY,
+  PlayerAliasMap,
+} from '@/lib/playerAnalytics';
 
 type Tab = 'site' | 'players' | 'courts';
 
 const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAYS_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-
-interface PlayerStat {
-  key: string;
-  name: string;
-  sessions: number;
-  matches: number;
-  wins: number;
-  losses: number;
-  ties: number;
-  pointsFor: number;
-  days: number[];
-  hours: number[];
-  courts: Record<string, number>;
-  locations: Record<string, number>;
-}
 
 function top<T extends string | number>(counts: Record<T, number>): { key: T; n: number } | null {
   let best: { key: T; n: number } | null = null;
@@ -149,128 +161,131 @@ interface VisitStats {
   returning?: number;
 }
 
-function computeStats(tournaments: Tournament[]) {
-  const players = new Map<string, PlayerStat>();
-  const courts: Record<string, { matches: number; tournaments: Set<string> }> = {};
-  const locations: Record<string, number> = {};
-  const formats: Record<string, number> = {};
-  const days = Array(7).fill(0) as number[];
-  const hours = Array(24).fill(0) as number[];
-  const months: Record<string, number> = {};
-  let totalMatches = 0;
-  let totalPlayerSlots = 0;
-
-  for (const t of tournaments) {
-    const d = new Date(t.date);
-    const valid = !Number.isNaN(d.getTime());
-    const day = valid ? d.getDay() : -1;
-    const hour = valid ? d.getHours() : -1;
-    if (valid) {
-      days[day]++;
-      hours[hour]++;
-      const mk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      months[mk] = (months[mk] || 0) + 1;
-    }
-    formats[t.format] = (formats[t.format] || 0) + 1;
-    if (t.location) locations[t.location] = (locations[t.location] || 0) + 1;
-
-    const byId = new Map<string, PlayerStat[]>();
-    const teamFmt = isTeamBasedFormat(t);
-    const seenInSession = new Set<string>();
-
-    for (const p of t.participants) {
-      const memberNames = extractIndividualPlayerNames(p, teamFmt);
-      const linkedStats: PlayerStat[] = [];
-      for (const rawName of memberNames) {
-        const clean = rawName.trim();
-        const key = clean.toLowerCase();
-        if (!key) continue;
-        let ps = players.get(key);
-        if (!ps) {
-          ps = {
-            key,
-            name: clean,
-            sessions: 0,
-            matches: 0,
-            wins: 0,
-            losses: 0,
-            ties: 0,
-            pointsFor: 0,
-            days: Array(7).fill(0),
-            hours: Array(24).fill(0),
-            courts: {},
-            locations: {},
-          };
-          players.set(key, ps);
-        }
-        if (!seenInSession.has(key)) {
-          seenInSession.add(key);
-          ps.sessions++;
-          totalPlayerSlots++;
-          if (valid) {
-            ps.days[day]++;
-            ps.hours[hour]++;
-          }
-          if (t.location) ps.locations[t.location] = (ps.locations[t.location] || 0) + 1;
-        }
-        linkedStats.push(ps);
-      }
-      if (linkedStats.length > 0) {
-        byId.set(p.id, linkedStats);
-      }
-    }
-
-    for (const r of t.rounds) {
-      for (const m of r.matches) {
-        if (!m.finished) continue;
-        totalMatches++;
-        const cn = m.courtName || `Court ${m.courtIndex + 1}`;
-        if (!courts[cn]) courts[cn] = { matches: 0, tournaments: new Set() };
-        courts[cn].matches++;
-        courts[cn].tournaments.add(t.id);
-
-        const apply = (ids: string[], mine: number, theirs: number) => {
-          for (const id of ids) {
-            const list = byId.get(id);
-            if (!list) continue;
-            for (const ps of list) {
-              ps.matches++;
-              ps.pointsFor += mine;
-              ps.courts[cn] = (ps.courts[cn] || 0) + 1;
-              if (mine > theirs) ps.wins++;
-              else if (mine < theirs) ps.losses++;
-              else ps.ties++;
-            }
-          }
-        };
-        apply(m.sideA, m.scoreA, m.scoreB);
-        apply(m.sideB, m.scoreB, m.scoreA);
-      }
-    }
-  }
-
-  return {
-    players: Array.from(players.values()),
-    courts,
-    locations,
-    formats,
-    days,
-    hours,
-    months,
-    totalMatches,
-    avgPlayers: tournaments.length ? totalPlayerSlots / tournaments.length : 0,
-  };
-}
-
 export default function StatsPage() {
-  const { tournaments, settings } = useApp();
+  const { tournaments, settings, haptic } = useApp();
   const isId = settings.language === 'id';
   const DAYS = isId ? DAYS_ID : DAYS_EN;
   const [tab, setTab] = useState<Tab>('site');
   const [query, setQuery] = useState('');
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const [aliases, setAliases] = useState<PlayerAliasMap>({});
+  const [aliasSource, setAliasSource] = useState('');
+  const [aliasCanonical, setAliasCanonical] = useState('');
+  const [aliasSaving, setAliasSaving] = useState(false);
+  const [copiedMissYou, setCopiedMissYou] = useState(false);
 
-  const stats = useMemo(() => computeStats(tournaments), [tournaments]);
+  const loadAliases = React.useCallback(() => {
+    try {
+      const raw = window.localStorage.getItem(PLAYER_ALIASES_STORAGE_KEY);
+      if (raw) setAliases(JSON.parse(raw) as PlayerAliasMap);
+    } catch {
+      // ignore
+    }
+    fetch('/api/aliases', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.configured && d.aliases) {
+          setAliases(d.aliases as PlayerAliasMap);
+          try {
+            window.localStorage.setItem(PLAYER_ALIASES_STORAGE_KEY, JSON.stringify(d.aliases));
+          } catch {
+            // ignore
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    loadAliases();
+    const handleRefresh = () => loadAliases();
+    window.addEventListener('mcpadel:refresh', handleRefresh);
+    return () => window.removeEventListener('mcpadel:refresh', handleRefresh);
+  }, [loadAliases]);
+
+  const stats = useMemo(
+    () => computeFullPlayerAnalytics(tournaments, aliases),
+    [tournaments, aliases]
+  );
+
+  const duplicateSuggestions = useMemo(
+    () => detectDuplicateSuggestions(stats.rawDistinctNames, aliases),
+    [stats.rawDistinctNames, aliases]
+  );
+
+  const handleAddAlias = async (alias: string, canonical: string) => {
+    const cleanAlias = alias.trim();
+    const cleanCanonical = canonical.trim();
+    if (!cleanAlias || !cleanCanonical || cleanAlias.toLowerCase() === cleanCanonical.toLowerCase()) {
+      return;
+    }
+    haptic([10, 20]);
+    setAliasSaving(true);
+    const optimistic: PlayerAliasMap = { ...aliases, [cleanAlias.toLowerCase()]: cleanCanonical };
+    setAliases(optimistic);
+    try {
+      window.localStorage.setItem(PLAYER_ALIASES_STORAGE_KEY, JSON.stringify(optimistic));
+    } catch {
+      // ignore
+    }
+    try {
+      const res = await fetch('/api/aliases', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ alias: cleanAlias, canonical: cleanCanonical }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.configured && data.aliases) {
+          setAliases(data.aliases as PlayerAliasMap);
+          try {
+            window.localStorage.setItem(PLAYER_ALIASES_STORAGE_KEY, JSON.stringify(data.aliases));
+          } catch {
+            // ignore
+          }
+        }
+      }
+    } catch {
+      // optimistic local state already saved
+    } finally {
+      setAliasSaving(false);
+      setAliasSource('');
+      setAliasCanonical('');
+    }
+  };
+
+  const handleRemoveAlias = async (aliasKey: string) => {
+    haptic();
+    const next = { ...aliases };
+    delete next[aliasKey];
+    setAliases(next);
+    try {
+      window.localStorage.setItem(PLAYER_ALIASES_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    try {
+      const res = await fetch('/api/aliases', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ alias: aliasKey }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.configured && data.aliases) {
+          setAliases(data.aliases as PlayerAliasMap);
+          try {
+            window.localStorage.setItem(PLAYER_ALIASES_STORAGE_KEY, JSON.stringify(data.aliases));
+          } catch {
+            // ignore
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   const [visits, setVisits] = useState<VisitStats | null>(null);
   useEffect(() => {
     fetch('/api/visit', { cache: 'no-store' })
@@ -480,6 +495,265 @@ export default function StatsPage() {
 
         {!empty && tab === 'players' && (
           <>
+            {/* #4 Retention, Cohort & Miss You List */}
+            <Accordion
+              title={isId ? 'Retensi Pemain & Miss You List' : 'Player Retention & Miss You List'}
+              icon={UserCheck}
+              defaultOpen
+            >
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  {
+                    l: isId ? 'Total Pemain Unik' : 'Unique Players',
+                    v: stats.retention.totalPlayers,
+                  },
+                  {
+                    l: isId ? 'Repeat Players' : 'Repeat Players',
+                    v: `${stats.retention.repeatPlayers} (${stats.retention.retentionRate}%)`,
+                  },
+                  {
+                    l: isId ? 'Pemain Baru (30h)' : 'First-Timers (30d)',
+                    v: stats.retention.newLast30d,
+                  },
+                  {
+                    l: isId ? 'Aktif (30 Hari)' : 'Active (30d)',
+                    v: stats.retention.activeLast30d,
+                  },
+                ].map((c) => (
+                  <div
+                    key={c.l}
+                    className="rounded-2xl bg-[var(--bg-surface-soft)] p-2.5 text-center"
+                  >
+                    <p className="font-display text-lg font-extrabold text-[var(--primary)]">
+                      {c.v}
+                    </p>
+                    <p className="text-[10px] text-[var(--text-muted)]">{c.l}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-xs font-extrabold text-[var(--primary)]">
+                    <UserMinus className="h-3.5 w-3.5" />
+                    {isId
+                      ? `Member Reguler Absen > 30 Hari (${stats.retention.missYouList.length})`
+                      : `Regulars Inactive > 30 Days (${stats.retention.missYouList.length})`}
+                  </span>
+                  {stats.retention.missYouList.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        haptic();
+                        const text = stats.retention.missYouList
+                          .map(
+                            (p) =>
+                              `• ${p.name} (${p.sessions} sesi, terakhir ${p.daysSinceLastPlayed} hari lalu)`
+                          )
+                          .join('\n');
+                        await navigator.clipboard?.writeText(text);
+                        setCopiedMissYou(true);
+                        setTimeout(() => setCopiedMissYou(false), 1800);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full bg-[var(--gold-soft)] px-2.5 py-1 text-[10px] font-bold text-[var(--primary)]"
+                    >
+                      {copiedMissYou ? (
+                        <>
+                          <Check className="h-3 w-3" />
+                          {isId ? 'Tersalin' : 'Copied'}
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" />
+                          {isId ? 'Salin' : 'Copy'}
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+
+                {stats.retention.missYouList.length === 0 ? (
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    {isId
+                      ? 'Semua member reguler (min. 2 sesi) masih aktif bermain dalam 30 hari terakhir!'
+                      : 'All regular members (2+ sessions) have played within the last 30 days!'}
+                  </p>
+                ) : (
+                  <div className="space-y-1.5 max-h-44 overflow-y-auto">
+                    {stats.retention.missYouList.slice(0, 15).map((p) => (
+                      <div
+                        key={p.key}
+                        className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px]"
+                      >
+                        <span className="font-semibold truncate">
+                          {p.name}{' '}
+                          <span className="text-[var(--text-muted)]">({p.sessions}×)</span>
+                        </span>
+                        <span className="shrink-0 rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--warning)]">
+                          {p.daysSinceLastPlayed} {isId ? 'hari lalu' : 'days ago'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </Accordion>
+
+            {/* #6 Community Top Chemistry Duos */}
+            {stats.topDuos.length > 0 && (
+              <Accordion
+                title={isId ? 'Top Duos & Chemistry Komunitas' : 'Top Community Duos'}
+                icon={HeartHandshake}
+              >
+                <div className="space-y-1.5">
+                  {stats.topDuos.map((duo, idx) => (
+                    <div
+                      key={duo.pairKey}
+                      className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--bg-surface-soft)] px-3 py-2 text-xs"
+                    >
+                      <span className="font-bold truncate">
+                        {idx + 1}. {duo.playerA} &amp; {duo.playerB}
+                      </span>
+                      <span className="shrink-0 font-extrabold text-[var(--primary)]">
+                        {duo.winRate}% · {duo.wins}-{duo.losses}
+                        {duo.ties > 0 ? `-${duo.ties}` : ''} ({duo.matches}×)
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[10px] text-[var(--text-muted)]">
+                  {isId
+                    ? 'Dihitung dari seluruh pertandingan selesai lintas turnamen (min. 2 match bersama jika tersedia).'
+                    : 'Computed across all finished matches across tournaments (min. 2 matches together when available).'}
+                </p>
+              </Accordion>
+            )}
+
+            {/* #12 Player Alias Merger */}
+            <Accordion
+              title={
+                isId
+                  ? `Gabung Alias Pemain (${Object.keys(aliases).length})`
+                  : `Player Alias Merger (${Object.keys(aliases).length})`
+              }
+              icon={Link2}
+            >
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                {isId
+                  ? 'Gabungkan variasi nama pemain dari Reclub (mis. "Abiya" → "Abiya Makruf") agar statistik & recap tidak terpecah.'
+                  : 'Merge duplicate Reclub name variations (e.g. "Abiya" → "Abiya Makruf") so stats & recaps stay unified.'}
+              </p>
+
+              {duplicateSuggestions.length > 0 && (
+                <div className="rounded-2xl border border-[var(--gold)]/60 bg-[var(--gold-soft)]/40 p-3 space-y-2">
+                  <p className="flex items-center gap-1.5 text-[11px] font-extrabold text-[var(--primary)]">
+                    <Sparkles className="h-3.5 w-3.5 text-[var(--gold)]" />
+                    {isId ? 'Saran Duplikat Terdeteksi' : 'Suggested Duplicates'}
+                  </p>
+                  <div className="space-y-1.5">
+                    {duplicateSuggestions.map((s) => (
+                      <div
+                        key={`${s.alias}->${s.canonical}`}
+                        className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px]"
+                      >
+                        <span className="truncate font-semibold">
+                          <span className="text-[var(--text-muted)]">{s.alias}</span> →{' '}
+                          <span className="text-[var(--primary)] font-bold">{s.canonical}</span>
+                        </span>
+                        <button
+                          type="button"
+                          disabled={aliasSaving}
+                          onClick={() => handleAddAlias(s.alias, s.canonical)}
+                          className="shrink-0 rounded-lg bg-[var(--primary)] px-2.5 py-1 text-[10px] font-bold text-[#F7F2E7] disabled:opacity-50"
+                        >
+                          {isId ? 'Gabung' : 'Merge'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] p-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <SelectField
+                    aria-label={isId ? 'Pilih nama duplikat' : 'Select duplicate name'}
+                    value={aliasSource}
+                    onChange={(e) => setAliasSource(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold outline-none"
+                  >
+                    <option value="">
+                      {isId ? 'Pilih nama duplikat...' : 'Select duplicate name...'}
+                    </option>
+                    {stats.rawDistinctNames.map((nm) => (
+                      <option key={`src-${nm}`} value={nm}>
+                        {nm}
+                      </option>
+                    ))}
+                  </SelectField>
+
+                  <SelectField
+                    aria-label={isId ? 'Gabung ke nama utama' : 'Merge into main name'}
+                    value={aliasCanonical}
+                    onChange={(e) => setAliasCanonical(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold outline-none"
+                  >
+                    <option value="">
+                      {isId ? 'Gabung ke nama utama...' : 'Merge into main name...'}
+                    </option>
+                    {stats.rawDistinctNames
+                      .filter((nm) => nm.toLowerCase() !== aliasSource.toLowerCase())
+                      .map((nm) => (
+                        <option key={`dst-${nm}`} value={nm}>
+                          {nm}
+                        </option>
+                      ))}
+                  </SelectField>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={
+                    aliasSaving ||
+                    !aliasSource ||
+                    !aliasCanonical ||
+                    aliasSource.toLowerCase() === aliasCanonical.toLowerCase()
+                  }
+                  onClick={() => handleAddAlias(aliasSource, aliasCanonical)}
+                  className="w-full rounded-xl bg-[var(--primary)] py-2 text-xs font-bold text-[#F7F2E7] disabled:opacity-45"
+                >
+                  {isId ? 'Gabungkan Nama' : 'Merge Names'}
+                </button>
+              </div>
+
+              {Object.keys(aliases).length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
+                    {isId ? 'Alias Aktif' : 'Active Aliases'}
+                  </p>
+                  {Object.entries(aliases).map(([aKey, canonical]) => (
+                    <div
+                      key={aKey}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-3 py-1.5 text-xs"
+                    >
+                      <span className="truncate font-semibold">
+                        <span className="text-[var(--text-muted)]">{aKey}</span> →{' '}
+                        <span className="text-[var(--primary)] font-bold">{canonical}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveAlias(aKey)}
+                        aria-label={`${isId ? 'Hapus alias' : 'Remove alias'} ${aKey}`}
+                        className="text-[var(--danger)] p-1 shrink-0"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Accordion>
+
             {topWinners.length > 0 && (
               <Card
                 title={isId ? 'Win Rate Tertinggi (min. 3 match)' : 'Top Win Rate (min. 3 matches)'}
@@ -506,7 +780,7 @@ export default function StatsPage() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={isId ? 'Cari pemain...' : 'Search player...'}
-                className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-3 py-2 text-xs outline-none focus:border-[var(--primary)]"
+                className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-3 py-2 text-base sm:text-xs outline-none focus:border-[var(--primary)]"
               />
               <div className="space-y-1.5">
                 {filteredPlayers.slice(0, 50).map((p, i) => {
@@ -533,43 +807,156 @@ export default function StatsPage() {
                         </span>
                       </button>
                       {open && (
-                        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-[var(--border-warm)] px-3 py-2.5 text-[11px]">
-                          <span className="text-[var(--text-muted)]">
-                            {isId ? 'Match' : 'Matches'}
-                          </span>
-                          <span className="text-right font-bold">{p.matches}</span>
-                          <span className="text-[var(--text-muted)]">W-L-T</span>
-                          <span className="text-right font-bold">
-                            {p.wins}-{p.losses}-{p.ties}
-                          </span>
-                          <span className="text-[var(--text-muted)]">Win rate</span>
-                          <span className="text-right font-bold">
-                            {p.matches ? Math.round((p.wins / p.matches) * 100) : 0}%
-                          </span>
-                          <span className="text-[var(--text-muted)]">
-                            {isId ? 'Hari favorit' : 'Favourite day'}
-                          </span>
-                          <span className="text-right font-bold">
-                            {bestDay >= 0 ? DAYS[bestDay] : '-'}
-                          </span>
-                          <span className="text-[var(--text-muted)]">
-                            {isId ? 'Jam biasa ikut' : 'Usual hour'}
-                          </span>
-                          <span className="text-right font-bold">
-                            {bestHour >= 0 ? fmtHour(bestHour) : '-'}
-                          </span>
-                          <span className="text-[var(--text-muted)]">
-                            {isId ? 'Lapangan favorit' : 'Favourite court'}
-                          </span>
-                          <span className="text-right font-bold">
-                            {bestCourt ? `${bestCourt.key} (${bestCourt.n})` : '-'}
-                          </span>
-                          <span className="text-[var(--text-muted)]">
-                            {isId ? 'Lokasi favorit' : 'Favourite venue'}
-                          </span>
-                          <span className="truncate text-right font-bold">
-                            {bestLoc ? bestLoc.key : '-'}
-                          </span>
+                        <div className="space-y-3 border-t border-[var(--border-warm)] px-3 py-3 text-[11px]">
+                          <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+                            <span className="text-[var(--text-muted)]">
+                              {isId ? 'Match' : 'Matches'}
+                            </span>
+                            <span className="text-right font-bold">{p.matches}</span>
+                            <span className="text-[var(--text-muted)]">W-L-T</span>
+                            <span className="text-right font-bold">
+                              {p.wins}-{p.losses}-{p.ties}
+                            </span>
+                            <span className="text-[var(--text-muted)]">Win rate</span>
+                            <span className="text-right font-bold">
+                              {p.matches ? Math.round((p.wins / p.matches) * 100) : 0}%
+                            </span>
+                            <span className="text-[var(--text-muted)]">
+                              {isId ? 'Hari favorit' : 'Favourite day'}
+                            </span>
+                            <span className="text-right font-bold">
+                              {bestDay >= 0 ? DAYS[bestDay] : '-'}
+                            </span>
+                            <span className="text-[var(--text-muted)]">
+                              {isId ? 'Jam biasa ikut' : 'Usual hour'}
+                            </span>
+                            <span className="text-right font-bold">
+                              {bestHour >= 0 ? fmtHour(bestHour) : '-'}
+                            </span>
+                            <span className="text-[var(--text-muted)]">
+                              {isId ? 'Lapangan favorit' : 'Favourite court'}
+                            </span>
+                            <span className="text-right font-bold">
+                              {bestCourt ? `${bestCourt.key} (${bestCourt.n})` : '-'}
+                            </span>
+                            <span className="text-[var(--text-muted)]">
+                              {isId ? 'Lokasi favorit' : 'Favourite venue'}
+                            </span>
+                            <span className="truncate text-right font-bold">
+                              {bestLoc ? bestLoc.key : '-'}
+                            </span>
+                          </div>
+
+                          {/* #7 Form Trend & Consistency */}
+                          {p.recentForm.length > 0 && (
+                            <div className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-2.5 space-y-2">
+                              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                <span className="flex items-center gap-1 font-extrabold text-[var(--primary)]">
+                                  <Activity className="h-3.5 w-3.5" />
+                                  {isId ? 'Form 5 Sesi Terakhir' : 'Last 5 Sessions Form'}
+                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  {p.consistencyScore !== null && (
+                                    <span className="rounded-full bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-bold text-[var(--text-primary)]">
+                                      {isId ? 'Konsistensi' : 'Consistency'}: {p.consistencyScore}
+                                      /100
+                                    </span>
+                                  )}
+                                  {p.formTrend !== 'new' && (
+                                    <span
+                                      className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                                        p.formTrend === 'up'
+                                          ? 'bg-[var(--success-soft)] text-[var(--success)]'
+                                          : p.formTrend === 'down'
+                                          ? 'bg-[var(--danger-soft)] text-[var(--danger)]'
+                                          : 'bg-[var(--gold-soft)] text-[var(--primary)]'
+                                      }`}
+                                    >
+                                      {p.formTrend === 'up' && (
+                                        <>
+                                          <TrendingUp className="h-3 w-3" />
+                                          {isId ? 'Naik' : 'Up'}
+                                        </>
+                                      )}
+                                      {p.formTrend === 'down' && (
+                                        <>
+                                          <TrendingDown className="h-3 w-3" />
+                                          {isId ? 'Turun' : 'Down'}
+                                        </>
+                                      )}
+                                      {p.formTrend === 'steady' && (isId ? 'Stabil' : 'Steady')}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="flex flex-wrap gap-1.5">
+                                {p.recentForm.map((sf) => (
+                                  <div
+                                    key={sf.tournamentId}
+                                    className={`rounded-lg px-2 py-1 text-[10px] font-bold ${
+                                      sf.winRate >= 60
+                                        ? 'bg-[var(--success-soft)] text-[var(--success)]'
+                                        : sf.winRate >= 40
+                                        ? 'bg-[var(--warning-soft)] text-[var(--warning)]'
+                                        : 'bg-[var(--danger-soft)] text-[var(--danger)]'
+                                    }`}
+                                    title={sf.tournamentName}
+                                  >
+                                    {new Date(sf.date).toLocaleDateString(isId ? 'id-ID' : 'en-US', {
+                                      day: 'numeric',
+                                      month: 'short',
+                                    })}{' '}
+                                    · {sf.winRate}% ({sf.wins}/{sf.matches})
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* #6 Cross-Tournament Chemistry */}
+                          {(p.bestPartner || p.mostFrequentPartner || p.toughestRival) && (
+                            <div className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-2.5 space-y-1.5">
+                              <p className="flex items-center gap-1 font-extrabold text-[var(--primary)]">
+                                <HeartHandshake className="h-3.5 w-3.5" />
+                                {isId ? 'Chemistry Lintas Turnamen' : 'Cross-Tournament Chemistry'}
+                              </p>
+                              {p.bestPartner && (
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[var(--text-muted)]">
+                                    {isId ? 'Partner Terbaik' : 'Best Partner'}
+                                  </span>
+                                  <span className="font-bold text-right truncate">
+                                    {p.bestPartner.name} ({p.bestPartner.winRate}% ·{' '}
+                                    {p.bestPartner.wins}/{p.bestPartner.matches})
+                                  </span>
+                                </div>
+                              )}
+                              {p.mostFrequentPartner &&
+                                p.mostFrequentPartner.key !== p.bestPartner?.key && (
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[var(--text-muted)]">
+                                      {isId ? 'Partner Tersering' : 'Most Frequent Partner'}
+                                    </span>
+                                    <span className="font-bold text-right truncate">
+                                      {p.mostFrequentPartner.name} ({p.mostFrequentPartner.matches}×
+                                      · {p.mostFrequentPartner.winRate}%)
+                                    </span>
+                                  </div>
+                                )}
+                              {p.toughestRival && (
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[var(--text-muted)]">
+                                    {isId ? 'Rival Tersulit' : 'Toughest Rival'}
+                                  </span>
+                                  <span className="font-bold text-right truncate text-[var(--danger)]">
+                                    {p.toughestRival.name} ({p.toughestRival.rivalWinRate}% ·{' '}
+                                    {p.toughestRival.losses}/{p.toughestRival.matches})
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -583,8 +970,8 @@ export default function StatsPage() {
               </div>
               <p className="text-[10px] text-[var(--text-muted)]">
                 {isId
-                  ? 'Hari & jam diambil dari tanggal/jam sesi turnamen. Nama pemain dicocokkan tanpa membedakan huruf besar/kecil.'
-                  : 'Day & hour come from the tournament session date/time. Player names are matched case-insensitively.'}
+                  ? 'Hari & jam diambil dari tanggal/jam sesi turnamen. Nama pemain dicocokkan tanpa membedakan huruf besar/kecil + alias aktif.'
+                  : 'Day & hour come from the tournament session date/time. Player names are matched case-insensitively + active aliases.'}
               </p>
             </Card>
           </>

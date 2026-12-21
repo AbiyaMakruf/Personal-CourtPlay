@@ -15,6 +15,10 @@ import {
 } from '@/lib/recapExport';
 import SelectField from '@/components/SelectField';
 import { useApp } from '@/context/AppContext';
+import {
+  PLAYER_ALIASES_STORAGE_KEY,
+  PlayerAliasMap,
+} from '@/lib/playerAnalytics';
 
 interface ProfileRecapShareModalProps {
   tournaments: Tournament[];
@@ -37,6 +41,24 @@ export default function ProfileRecapShareModal({
   const [customTitle, setCustomTitle] = useState('MONTHLY RECAP');
   const [customSubtitle, setCustomSubtitle] = useState('');
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
+  const [aliases, setAliases] = useState<PlayerAliasMap>({});
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(PLAYER_ALIASES_STORAGE_KEY);
+      if (raw) setAliases(JSON.parse(raw) as PlayerAliasMap);
+    } catch {
+      // ignore
+    }
+    fetch('/api/aliases', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.configured && d.aliases) {
+          setAliases(d.aliases as PlayerAliasMap);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const [enabledMetrics, setEnabledMetrics] = useState<Record<RecapMetricKey, boolean>>({
     sessions: true,
@@ -51,8 +73,8 @@ export default function ProfileRecapShareModal({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const stats = useMemo(
-    () => computeProfileRecapStats(tournaments, period, customMonth, isId),
-    [tournaments, period, customMonth, isId]
+    () => computeProfileRecapStats(tournaments, period, customMonth, isId, aliases),
+    [tournaments, period, customMonth, isId, aliases]
   );
 
   const selectedTemplate = RECAP_TEMPLATES[templateIdx] || RECAP_TEMPLATES[0];

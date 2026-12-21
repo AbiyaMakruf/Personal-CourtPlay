@@ -82,6 +82,13 @@ export async function ensureSchema(): Promise<void> {
     )
   `;
   await sql`CREATE INDEX IF NOT EXISTS site_visits_ts_idx ON site_visits (ts)`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS player_aliases (
+      alias TEXT PRIMARY KEY,
+      canonical TEXT NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
   schemaReady = true;
 }
 

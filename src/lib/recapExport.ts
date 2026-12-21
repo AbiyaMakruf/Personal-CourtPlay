@@ -1,6 +1,7 @@
 import { Tournament } from '@/types/tournament';
 import { IMAGE_ASPECT_RATIOS, ImageAspectRatio } from '@/lib/exports';
 import { extractIndividualPlayerNames, isTeamBasedFormat } from '@/lib/matchmaker';
+import { PlayerAliasMap, resolveCanonicalName } from '@/lib/playerAnalytics';
 
 export type RecapPeriod =
   | 'this_month'
@@ -158,7 +159,8 @@ export function computeProfileRecapStats(
   tournaments: Tournament[],
   period: RecapPeriod,
   customMonth: string,
-  isId: boolean
+  isId: boolean,
+  aliases: PlayerAliasMap = {}
 ): ProfileRecapStats {
   const now = new Date();
   const thisYear = now.getFullYear();
@@ -226,7 +228,7 @@ export function computeProfileRecapStats(
     for (const p of t.participants) {
       const memberNames = extractIndividualPlayerNames(p, teamFmt);
       for (const rawName of memberNames) {
-        const clean = rawName.trim();
+        const clean = resolveCanonicalName(rawName, aliases);
         if (!clean) continue;
         const key = clean.toLowerCase();
         if (seenInTournament.has(key)) continue;
