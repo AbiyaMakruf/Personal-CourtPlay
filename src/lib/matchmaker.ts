@@ -1,4 +1,5 @@
 import {
+  AmericanoCourtUsage,
   FORMAT_DEFINITIONS,
   LeaderboardEntry,
   Match,
@@ -28,6 +29,122 @@ export function isTeamBasedFormat(tournament: Pick<Tournament, 'format' | 'setti
 
 export function isSingleFormat(format: TournamentFormatId): boolean {
   return getFormatDef(format).isSingle;
+}
+
+export function isAmericanoFamilyFormat(format: TournamentFormatId): boolean {
+  return (
+    getFormatDef(format).category === 'americano' ||
+    format === 'club_americano' ||
+    format === 'club_team_americano'
+  );
+}
+
+/**
+ * Extract individual player names from a participant (preferring stored full Reclub `members`
+ * for fixed-partner teams, with `&`/`+`/`/` split fallback for legacy team entries).
+ */
+export function extractIndividualPlayerNames(
+  p: Pick<Participant, 'name' | 'members'>,
+  isTeamFormat: boolean
+): string[] {
+  if (p.members && p.members.length > 0) {
+    const cleaned = p.members.map((m) => m.trim()).filter(Boolean);
+    if (cleaned.length > 0) return cleaned;
+  }
+  const raw = p.name.trim();
+  if (!raw) return [];
+  if (isTeamFormat) {
+    const parts = raw
+      .split(/\s*(?:&|\+|\/)\s*/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length >= 2) return parts;
+  }
+  return [raw];
+}
+
+export interface AmericanoPlanEstimate {
+  totalRounds: number;
+  totalMatches: number;
+  exactUniqueMatches: number;
+  matchesPerRound: number;
+  lastRoundMatches: number;
+  hasPartialFinalRound: boolean;
+  usesFewerCourtsOnLastRound: boolean;
+}
+
+export function estimateAmericanoFullPlan(
+  format: TournamentFormatId,
+  participantCount: number,
+  courtCount: number,
+  courtUsage: AmericanoCourtUsage = 'fill_all',
+  extra?: {
+    clubACount?: number;
+    clubBCount?: number;
+    maleCount?: number;
+    femaleCount?: number;
+  }
+): AmericanoPlanEstimate {
+  const def = getFormatDef(format);
+  const playersPerMatch = def.isTeam || def.isSingle ? 2 : 4;
+  const maxMatchesPerRound = Math.max(
+    1,
+    Math.min(Math.max(1, courtCount), Math.floor(participantCount / playersPerMatch))
+  );
+
+  let exactUniqueMatches = 1;
+  if (participantCount >= playersPerMatch) {
+    if (format === 'club_team_americano') {
+      const a = extra?.clubACount ?? Math.floor(participantCount / 2);
+      const b = extra?.clubBCount ?? Math.ceil(participantCount / 2);
+      exactUniqueMatches = Math.max(1, a * b);
+    } else if (def.isTeam || def.isSingle) {
+      exactUniqueMatches = Math.max(1, Math.floor((participantCount * (participantCount - 1)) / 2));
+    } else if (format === 'mix_americano') {
+      const m = extra?.maleCount ?? Math.floor(participantCount / 2);
+      const f = extra?.femaleCount ?? Math.ceil(participantCount / 2);
+      exactUniqueMatches = Math.max(1, Math.ceil((m * f) / 2));
+    } else if (format === 'club_americano') {
+      const a = extra?.clubACount ?? Math.floor(participantCount / 2);
+      const b = extra?.clubBCount ?? Math.ceil(participantCount / 2);
+      exactUniqueMatches = Math.max(
+        1,
+        Math.ceil((a * Math.max(0, a - 1)) / 2),
+        Math.ceil((b * Math.max(0, b - 1)) / 2)
+      );
+    } else {
+      exactUniqueMatches = Math.max(1, Math.ceil((participantCount * (participantCount - 1)) / 4));
+    }
+  }
+
+  const totalRounds = Math.max(
+    1,
+    Math.min(30, Math.ceil(exactUniqueMatches / maxMatchesPerRound))
+  );
+  const remainder = exactUniqueMatches % maxMatchesPerRound;
+  const hasPartialFinalRound = remainder > 0;
+
+  if (courtUsage === 'allow_fewer' && hasPartialFinalRound) {
+    return {
+      totalRounds,
+      totalMatches: exactUniqueMatches,
+      exactUniqueMatches,
+      matchesPerRound: maxMatchesPerRound,
+      lastRoundMatches: remainder,
+      hasPartialFinalRound,
+      usesFewerCourtsOnLastRound: true,
+    };
+  }
+
+  return {
+    totalRounds,
+    totalMatches: totalRounds * maxMatchesPerRound,
+    exactUniqueMatches,
+    matchesPerRound: maxMatchesPerRound,
+    lastRoundMatches: maxMatchesPerRound,
+    hasPartialFinalRound,
+    usesFewerCourtsOnLastRound: false,
+  };
 }
 
 export function isDynamicRankingFormat(format: TournamentFormatId): boolean {
@@ -1105,60 +1222,110 @@ export function generateRounds(
       }
     } else {
       // Americano / Team Americano / Mix Americano / Single Americano / Play with Guest
-      let playingPool: string[];
-      if (isMix && !teamBased && !singleBased) {
-        // Balance M and F counts in playingPool while respecting lowest effectiveGamesPlayed
-        const maxPerGender = possibleMatches * 2;
-        const males = orderedIds.filter((id) => pMap.get(id)?.gender === 'M');
-        const females = orderedIds.filter((id) => pMap.get(id)?.gender === 'F');
-        const pickedM = males.slice(0, maxPerGender);
-        const pickedF = females.slice(0, maxPerGender);
-        const selectedSet = new Set([...pickedM, ...pickedF]);
-        const rest = orderedIds.filter((id) => !selectedSet.has(id));
-        playingPool = [...pickedM, ...pickedF, ...rest].slice(0, playingCount);
-      } else {
-        playingPool = orderedIds.slice(0, playingCount);
-      }
+      const courtUsage: AmericanoCourtUsage =
+        tournament.settings.americanoCourtUsage || 'fill_all';
+      const americanoPlan = estimateAmericanoFullPlan(
+        tournament.format,
+        activeParticipants.length,
+        tournament.courts.length,
+        courtUsage,
+        {
+          maleCount: activeParticipants.filter((p) => p.gender === 'M').length,
+          femaleCount: activeParticipants.filter((p) => p.gender === 'F').length,
+        }
+      );
 
       if (teamBased || singleBased) {
-        // Least-played opponent matching + 2-opt swap pass
-        const avail = [...playingPool];
-        const sidePairs: { sideA: string[]; sideB: string[] }[] = [];
-        for (let c = 0; c < possibleMatches; c++) {
-          const first = avail.shift();
-          if (!first) break;
-          let bestIdx = 0;
-          let minOpp = Infinity;
-          for (let j = 0; j < avail.length; j++) {
-            const cnt = getPairCount(opponentCount, first, avail[j]);
-            if (cnt < minOpp) {
-              minOpp = cnt;
-              bestIdx = j;
+        // Degree-aware unplayed Round Robin matching respecting Court Usage
+        const unplayedDeg = new Map<string, number>();
+        for (const id of orderedIds) unplayedDeg.set(id, 0);
+        for (let i = 0; i < orderedIds.length; i++) {
+          for (let j = i + 1; j < orderedIds.length; j++) {
+            if (getPairCount(opponentCount, orderedIds[i], orderedIds[j]) === 0) {
+              unplayedDeg.set(orderedIds[i], (unplayedDeg.get(orderedIds[i]) || 0) + 1);
+              unplayedDeg.set(orderedIds[j], (unplayedDeg.get(orderedIds[j]) || 0) + 1);
             }
           }
-          const second = avail.splice(bestIdx, 1)[0];
-          sidePairs.push({ sideA: [first], sideB: [second] });
         }
 
-        for (let pass = 0; pass < 3; pass++) {
-          let improved = false;
-          for (let i = 0; i < sidePairs.length; i++) {
-            for (let j = i + 1; j < sidePairs.length; j++) {
-              const before =
-                getPairCount(opponentCount, sidePairs[i].sideA[0], sidePairs[i].sideB[0]) +
-                getPairCount(opponentCount, sidePairs[j].sideA[0], sidePairs[j].sideB[0]);
-              const after =
-                getPairCount(opponentCount, sidePairs[i].sideA[0], sidePairs[j].sideB[0]) +
-                getPairCount(opponentCount, sidePairs[j].sideA[0], sidePairs[i].sideB[0]);
-              if (after < before) {
-                const tmp = sidePairs[i].sideB;
-                sidePairs[i].sideB = sidePairs[j].sideB;
-                sidePairs[j].sideB = tmp;
-                improved = true;
-              }
+        const totalUnplayedPairs =
+          Array.from(unplayedDeg.values()).reduce((s, v) => s + v, 0) / 2;
+
+        // Collect candidate unplayed edges sorted by fairness (lowest games, highest unplayed degree)
+        const unplayedEdges: { a: string; b: string; score: number }[] = [];
+        for (let i = 0; i < orderedIds.length; i++) {
+          for (let j = i + 1; j < orderedIds.length; j++) {
+            const a = orderedIds[i];
+            const b = orderedIds[j];
+            if (getPairCount(opponentCount, a, b) === 0) {
+              const gScore = (effectiveGamesPlayed(a) + effectiveGamesPlayed(b)) * 100;
+              const degBonus = (unplayedDeg.get(a) || 0) + (unplayedDeg.get(b) || 0);
+              unplayedEdges.push({ a, b, score: gScore - degBonus });
             }
           }
-          if (!improved) break;
+        }
+        unplayedEdges.sort((x, y) => x.score - y.score);
+
+        // Find maximum disjoint matching among unplayed edges up to possibleMatches
+        let bestMatching: [string, string][] = [];
+        const findMatching = (
+          idx: number,
+          used: Set<string>,
+          chosen: [string, string][]
+        ) => {
+          if (chosen.length > bestMatching.length) {
+            bestMatching = [...chosen];
+          }
+          if (bestMatching.length >= possibleMatches) return;
+          if (chosen.length + (unplayedEdges.length - idx) <= bestMatching.length) return;
+          for (let k = idx; k < unplayedEdges.length; k++) {
+            const e = unplayedEdges[k];
+            if (used.has(e.a) || used.has(e.b)) continue;
+            used.add(e.a);
+            used.add(e.b);
+            chosen.push([e.a, e.b]);
+            findMatching(k + 1, used, chosen);
+            chosen.pop();
+            used.delete(e.a);
+            used.delete(e.b);
+            if (bestMatching.length >= possibleMatches) return;
+          }
+        };
+
+        if (unplayedEdges.length > 0) {
+          findMatching(0, new Set<string>(), []);
+        }
+
+        const sidePairs: { sideA: string[]; sideB: string[] }[] = bestMatching.map(([a, b]) => ({
+          sideA: [a],
+          sideB: [b],
+        }));
+
+        // In 'fill_all' mode (or after full Round Robin is complete), fill remaining courts
+        const shouldFillRemainingCourts =
+          courtUsage === 'fill_all' || totalUnplayedPairs === 0;
+
+        if (shouldFillRemainingCourts && sidePairs.length < possibleMatches) {
+          const picked = new Set<string>();
+          sidePairs.forEach((sp) => {
+            picked.add(sp.sideA[0]);
+            picked.add(sp.sideB[0]);
+          });
+          const remainingAvail = orderedIds.filter((id) => !picked.has(id));
+          while (sidePairs.length < possibleMatches && remainingAvail.length >= 2) {
+            const first = remainingAvail.shift()!;
+            let bestIdx = 0;
+            let minOpp = Infinity;
+            for (let j = 0; j < remainingAvail.length; j++) {
+              const cnt = getPairCount(opponentCount, first, remainingAvail[j]);
+              if (cnt < minOpp) {
+                minOpp = cnt;
+                bestIdx = j;
+              }
+            }
+            const second = remainingAvail.splice(bestIdx, 1)[0];
+            sidePairs.push({ sideA: [first], sideB: [second] });
+          }
         }
 
         sidePairs.forEach((sp, c) => {
@@ -1176,11 +1343,31 @@ export function generateRounds(
           });
         });
       } else {
+        const existingMatchesCount = allRounds.reduce((s, r) => s + r.matches.length, 0);
+        const targetMatchesThisRound =
+          courtUsage === 'allow_fewer' && existingMatchesCount < americanoPlan.exactUniqueMatches
+            ? Math.min(possibleMatches, americanoPlan.exactUniqueMatches - existingMatchesCount)
+            : possibleMatches;
+
+        let playingPool: string[];
+        if (isMix && !teamBased && !singleBased) {
+          const maxPerGender = targetMatchesThisRound * 2;
+          const males = orderedIds.filter((id) => pMap.get(id)?.gender === 'M');
+          const females = orderedIds.filter((id) => pMap.get(id)?.gender === 'F');
+          const pickedM = males.slice(0, maxPerGender);
+          const pickedF = females.slice(0, maxPerGender);
+          const selectedSet = new Set([...pickedM, ...pickedF]);
+          const rest = orderedIds.filter((id) => !selectedSet.has(id));
+          playingPool = [...pickedM, ...pickedF, ...rest].slice(0, targetMatchesThisRound * 4);
+        } else {
+          playingPool = orderedIds.slice(0, targetMatchesThisRound * 4);
+        }
+
         // 2v2 Americano: build pods minimizing incremental pairwise cost + 2-opt cross-court optimization
         const avail = [...playingPool];
         const pods: string[][] = [];
 
-        for (let c = 0; c < possibleMatches; c++) {
+        for (let c = 0; c < targetMatchesThisRound; c++) {
           if (avail.length < 4) break;
           const anchor = avail.shift()!;
           const pod = [anchor];
@@ -1303,17 +1490,24 @@ export function generateRounds(
 export function getRecommendedRoundCount(
   format: TournamentFormatId,
   participantCount: number,
-  courtCount: number
+  courtCount: number,
+  courtUsage: AmericanoCourtUsage = 'fill_all'
 ): number {
   const def = getFormatDef(format);
   // Mexicano and KOTH are dynamic ranking-based formats: only Round #1 can be known upfront!
   if (isDynamicRankingFormat(format)) return 1;
   if (format === 'knockout' || format === 'group_stage') return 1;
   if (format === 'custom' || format === 'club_custom') return 3;
+  if (isAmericanoFamilyFormat(format)) {
+    const minNeeded = def.isTeam || def.isSingle ? 2 : 4;
+    if (participantCount >= minNeeded) {
+      return estimateAmericanoFullPlan(format, participantCount, courtCount, courtUsage).totalRounds;
+    }
+    return 3;
+  }
   if (def.isTeam || def.isSingle) {
     return Math.max(3, Math.min(11, participantCount % 2 === 0 ? participantCount - 1 : participantCount));
   }
-  // 2v2 Americano: 5 players needs 5 rounds so every player plays 4 games evenly
   if (participantCount === 5) return 5;
   const ideal = participantCount >= 4 ? participantCount - 1 : 3;
   if (courtCount >= 1 && participantCount >= 4) {

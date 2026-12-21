@@ -3,7 +3,11 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { Tournament } from '@/types/tournament';
-import { getFormatDef, isDynamicRankingFormat } from '@/lib/matchmaker';
+import {
+  getFormatDef,
+  isAmericanoFamilyFormat,
+  isDynamicRankingFormat,
+} from '@/lib/matchmaker';
 import { useApp } from '@/context/AppContext';
 
 interface TournamentInfoModalProps {
@@ -19,6 +23,7 @@ export default function TournamentInfoModal({ tournament, onClose }: TournamentI
     isDynamicRankingFormat(tournament.format) &&
     tournament.format !== 'koth' &&
     tournament.format !== 'team_koth';
+  const showAmericanoInfo = isAmericanoFamilyFormat(tournament.format);
 
   const normalRule = tournament.settings.normalScoringRule || {
     mode: 'first_to' as const,
@@ -99,6 +104,31 @@ export default function TournamentInfoModal({ tournament, onClose }: TournamentI
                   : 'Standard (1+3 vs 2+4)'}
               </span>
             </div>
+          )}
+
+          {showAmericanoInfo && (
+            <>
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-[var(--text-muted)] shrink-0">
+                  {isId ? 'Jumlah Ronde' : 'Number of Rounds'}
+                </span>
+                <span className="font-bold text-right">Full (Round Robin)</span>
+              </div>
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-[var(--text-muted)] shrink-0">
+                  {isId ? 'Penggunaan Lapangan' : 'Court Usage'}
+                </span>
+                <span className="font-bold text-right">
+                  {tournament.settings.americanoCourtUsage === 'allow_fewer'
+                    ? isId
+                      ? 'Allow Fewer Courts'
+                      : 'Allow Fewer Courts'
+                    : isId
+                    ? 'Fill All Courts'
+                    : 'Fill All Courts'}
+                </span>
+              </div>
+            </>
           )}
 
           <div className="flex items-start justify-between gap-3">

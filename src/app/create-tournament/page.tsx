@@ -24,6 +24,8 @@ import AssignTeamsModal from '@/components/AssignTeamsModal';
 import { useApp } from '@/context/AppContext';
 import { generateShortCode } from '@/lib/storage';
 import {
+  AmericanoCourtUsage,
+  AmericanoRoundsMode,
   GroupDefinition,
   InitialPlayerOrder,
   KnockoutMode,
@@ -37,9 +39,11 @@ import {
   TournamentFormatId,
 } from '@/types/tournament';
 import {
+  estimateAmericanoFullPlan,
   generateRounds,
   getFormatDef,
   getRecommendedRoundCount,
+  isAmericanoFamilyFormat,
   uid,
 } from '@/lib/matchmaker';
 
@@ -111,6 +115,9 @@ export default function CreateTournamentPage() {
   // Format-specific settings
   const [mixGroupDisplay, setMixGroupDisplay] = useState<'gender' | 'group'>('gender');
   const [mexicanoPairing, setMexicanoPairing] = useState<MexicanoPairingMode>('smart');
+  const [americanoRoundsMode, setAmericanoRoundsMode] = useState<AmericanoRoundsMode>('full');
+  const [americanoCourtUsage, setAmericanoCourtUsage] =
+    useState<AmericanoCourtUsage>('fill_all');
   const [kothCourtPoints, setKothCourtPoints] = useState<number[]>([3, 2, 1]);
   const [kothStartRound, setKothStartRound] = useState(1);
   const [kothEliminationCount, setKothEliminationCount] = useState(0);
@@ -145,6 +152,24 @@ export default function CreateTournamentPage() {
 
   const formatDef = useMemo(() => getFormatDef(format), [format]);
   const isTeamMode = computeIsTeamMode(format, customParticipantType);
+  const showAmericanoSettings = isAmericanoFamilyFormat(format);
+  const playersPerCourt = isTeamMode || formatDef.isSingle ? 2 : 4;
+  const minRequiredPlayers = formatDef.hasCourts
+    ? Math.max(formatDef.minParticipants, courtCount * playersPerCourt)
+    : formatDef.minParticipants;
+
+  const americanoPlan = useMemo(() => {
+    const active = participants.filter(
+      (p) => p.attendance !== 'inactive' && p.attendance !== 'left'
+    );
+    const effectiveCount = Math.max(active.length, minRequiredPlayers);
+    return estimateAmericanoFullPlan(format, effectiveCount, courtCount, americanoCourtUsage, {
+      clubACount: active.filter((p) => p.club === 'A').length,
+      clubBCount: active.filter((p) => p.club === 'B').length,
+      maleCount: active.filter((p) => p.gender === 'M').length,
+      femaleCount: active.filter((p) => p.gender === 'F').length,
+    });
+  }, [participants, minRequiredPlayers, format, courtCount, americanoCourtUsage]);
 
   const requestFormatChange = (nextFormat: TournamentFormatId) => {
     const nextIsTeam = computeIsTeamMode(nextFormat, customParticipantType);
@@ -163,10 +188,6 @@ export default function CreateTournamentPage() {
     }
     setCustomParticipantType(nextType);
   };
-  const playersPerCourt = isTeamMode || formatDef.isSingle ? 2 : 4;
-  const minRequiredPlayers = formatDef.hasCourts
-    ? Math.max(formatDef.minParticipants, courtCount * playersPerCourt)
-    : formatDef.minParticipants;
 
   const syncKothPoints = (nextCourts: number) => {
     setKothCourtPoints(
@@ -329,6 +350,8 @@ export default function CreateTournamentPage() {
         setsPerMatch,
         mixGroupDisplay,
         mexicanoPairing,
+        americanoRoundsMode,
+        americanoCourtUsage,
         kothWinningPointsPerCourt: kothCourtPoints,
         kothStartRoundForCourtPoints: kothStartRound,
         kothEliminationCourtCount: kothEliminationCount,
@@ -365,7 +388,8 @@ export default function CreateTournamentPage() {
     const recRounds = getRecommendedRoundCount(
       format,
       activePlayers.length,
-      courts.length
+      courts.length,
+      americanoCourtUsage
     );
     const rounds = generateRounds(draftTournament, recRounds, []);
     draftTournament.rounds = rounds;
@@ -1143,7 +1167,14 @@ export default function CreateTournamentPage() {
                   <span className="text-xs font-bold text-[var(--text-muted)] w-5 shrink-0">
                     {idx + 1}.
                   </span>
-                  <span className="text-sm font-semibold truncate">{p.name}</span>
+                  <div className="min-w-0">
+                    <span className="block text-sm font-semibold truncate">{p.name}</span>
+                    {isTeamMode && p.members && p.members.join(' & ') !== p.name && (
+                      <span className="block text-[10px] text-[var(--text-muted)] truncate">
+                        {p.members[0]} · {p.members[1]}
+                      </span>
+                    )}
+                  </div>
                   {formatDef.isMix && (
                     <span className="text-xs font-bold text-[var(--primary)] shrink-0">
                       {p.gender === 'F' ? '♀' : '♂'}
@@ -1259,6 +1290,151 @@ export default function CreateTournamentPage() {
             ))}
           </div>
         </section>
+
+        {/* Americano Settings (Round Robin & Court Usage) */}
+        {showAmericanoSettings && (
+          <section className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 space-y-4 shadow-xs">
+            <div>
+              <h2 className="font-display text-base font-extrabold text-[var(--text-primary)]">
+                {isId ? 'Pengaturan Americano' : 'Americano Settings'}
+              </h2>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                {isId
+                  ? 'Atur bagaimana pertandingan dimainkan dalam turnamen ini.'
+                  : 'Customize how matches are played in this tournament.'}
+              </p>
+            </div>
+
+            <div>
+              <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                {isId ? 'Jumlah Ronde' : 'Number of Rounds'}
+              </label>
+              <SelectField
+                wrapperClassName="mt-1.5"
+                value={americanoRoundsMode}
+                onChange={(e) => {
+                  haptic();
+                  const val = e.target.value as AmericanoRoundsMode;
+                  if (val === 'full') setAmericanoRoundsMode(val);
+                }}
+                className="w-full rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-4 py-3 text-sm font-bold outline-none"
+              >
+                <option value="full">
+                  {isId ? 'Full (Round Robin)' : 'Full (Round Robin)'}
+                </option>
+                <option value="by_rounds" disabled>
+                  {isId ? 'By Rounds (PRO · Segera Hadir)' : 'By Rounds (PRO · Coming Soon)'}
+                </option>
+                <option value="by_duration" disabled>
+                  {isId ? 'By Duration (PRO · Segera Hadir)' : 'By Duration (PRO · Coming Soon)'}
+                </option>
+              </SelectField>
+            </div>
+
+            <div className="space-y-2">
+              <div>
+                <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  {isId ? 'Penggunaan Lapangan' : 'Court Usage'}
+                </label>
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  {isId
+                    ? 'Ronde terakhir mungkin tidak memakai semua lapangan yang tersedia.'
+                    : 'The final round may not use all available courts.'}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                {(
+                  [
+                    {
+                      id: 'fill_all' as const,
+                      title: isId ? 'Isi Semua Lapangan (Fill All Courts)' : 'Fill All Courts',
+                      desc: isId
+                        ? 'Di ronde terakhir semua lapangan tetap terisi, tetapi sebagian pasangan mungkin tidak bertemu atau bertemu lebih dari sekali.'
+                        : 'In the final round, all courts are filled, but some may not meet or may meet more than once.',
+                    },
+                    {
+                      id: 'allow_fewer' as const,
+                      title: isId
+                        ? 'Izinkan Lebih Sedikit Lapangan (Allow Fewer Courts)'
+                        : 'Allow Fewer Courts',
+                      desc: isId
+                        ? 'Di ronde terakhir sebagian lapangan boleh kosong agar semua peserta pasti bertemu minimal sekali.'
+                        : 'In the final round, some courts may remain empty to ensure everyone meets at least once.',
+                    },
+                  ] as const
+                ).map((opt) => {
+                  const selected = americanoCourtUsage === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        haptic();
+                        setAmericanoCourtUsage(opt.id);
+                      }}
+                      className={`w-full rounded-2xl border p-3.5 text-left transition ${
+                        selected
+                          ? 'border-[var(--primary)] bg-[var(--primary-soft)]/50 ring-1 ring-[var(--primary)]'
+                          : 'border-[var(--border-warm)] bg-[var(--bg-surface-soft)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-[var(--primary)]">
+                          {opt.title}
+                        </span>
+                        <span
+                          className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ${
+                            selected
+                              ? 'border-[var(--primary)] bg-[var(--primary)]'
+                              : 'border-[var(--border-strong)] bg-[var(--bg-surface)]'
+                          }`}
+                        >
+                          {selected && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                        {opt.desc}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Estimated Rounds Info Box */}
+            <div className="rounded-2xl border border-[var(--gold)]/60 bg-[var(--gold-soft)]/45 p-3.5 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-[var(--text-primary)]">
+                  {isId ? 'Estimasi' : 'Estimated'}
+                </span>
+                <span className="font-display text-sm font-extrabold text-[var(--primary)]">
+                  ~ {americanoPlan.totalRounds} {isId ? 'Ronde' : 'Rounds'} ·{' '}
+                  {americanoPlan.totalMatches} {isId ? 'Match' : 'Matches'}
+                </span>
+              </div>
+              <p className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+                <Info className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" />
+                <span>
+                  {isTeamMode || formatDef.isSingle
+                    ? isId
+                      ? 'Semua tim/pemain akan bertemu satu sama lain tepat sekali.'
+                      : 'All teams/players will face each other once.'
+                    : isId
+                    ? 'Semua pemain akan berpasangan dengan seluruh pemain lain.'
+                    : 'All players will partner with everyone.'}
+                </span>
+              </p>
+              {americanoPlan.usesFewerCourtsOnLastRound && (
+                <p className="text-[11px] font-semibold text-[var(--primary)]">
+                  {isId
+                    ? `Ronde terakhir menggunakan ${americanoPlan.lastRoundMatches} dari ${courtCount} lapangan.`
+                    : `Final round uses ${americanoPlan.lastRoundMatches} of ${courtCount} courts.`}
+                </p>
+              )}
+            </div>
+          </section>
+        )}
 
         {/* Advanced Settings Accordion */}
         <section className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] overflow-hidden shadow-xs">
@@ -1702,10 +1878,11 @@ export default function CreateTournamentPage() {
             setPendingAssignPlayers(null);
             setShowBulkModal(true);
           }}
-          onConfirm={(teamNames) => {
-            const importedTeams: Participant[] = teamNames.map((teamName, i) => ({
+          onConfirm={(assignedTeams) => {
+            const importedTeams: Participant[] = assignedTeams.map((team, i) => ({
               id: uid('p'),
-              name: teamName,
+              name: team.name,
+              members: team.members,
               gender: i % 2 === 0 ? 'M' : 'F',
               club: i % 2 === 0 ? 'A' : 'B',
               groupId:

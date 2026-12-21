@@ -29,6 +29,10 @@ export type InitialPlayerOrder = 'randomize' | 'keep';
 
 export type MexicanoPairingMode = 'smart' | 'strict';
 
+export type AmericanoRoundsMode = 'full' | 'by_rounds' | 'by_duration';
+
+export type AmericanoCourtUsage = 'fill_all' | 'allow_fewer';
+
 export type KnockoutMode = 'single' | 'double';
 
 export type AttendanceStatus = 'active' | 'inactive' | 'late' | 'left';
@@ -402,6 +406,8 @@ export interface TournamentSettings {
   // Format specific
   mixGroupDisplay: 'gender' | 'group';
   mexicanoPairing: MexicanoPairingMode;
+  americanoRoundsMode?: AmericanoRoundsMode;
+  americanoCourtUsage?: AmericanoCourtUsage;
   kothWinningPointsPerCourt: number[];
   kothStartRoundForCourtPoints: number;
   kothEliminationCourtCount: number;

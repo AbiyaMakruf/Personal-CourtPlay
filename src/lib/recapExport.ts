@@ -1,5 +1,6 @@
 import { Tournament } from '@/types/tournament';
 import { IMAGE_ASPECT_RATIOS, ImageAspectRatio } from '@/lib/exports';
+import { extractIndividualPlayerNames, isTeamBasedFormat } from '@/lib/matchmaker';
 
 export type RecapPeriod =
   | 'this_month'
@@ -221,17 +222,21 @@ export function computeProfileRecapStats(
     }
 
     const seenInTournament = new Set<string>();
+    const teamFmt = isTeamBasedFormat(t);
     for (const p of t.participants) {
-      const clean = p.name.trim();
-      if (!clean) continue;
-      const key = clean.toLowerCase();
-      if (seenInTournament.has(key)) continue;
-      seenInTournament.add(key);
-      const prev = playerSessions.get(key);
-      if (prev) {
-        prev.count += 1;
-      } else {
-        playerSessions.set(key, { displayName: clean, count: 1 });
+      const memberNames = extractIndividualPlayerNames(p, teamFmt);
+      for (const rawName of memberNames) {
+        const clean = rawName.trim();
+        if (!clean) continue;
+        const key = clean.toLowerCase();
+        if (seenInTournament.has(key)) continue;
+        seenInTournament.add(key);
+        const prev = playerSessions.get(key);
+        if (prev) {
+          prev.count += 1;
+        } else {
+          playerSessions.set(key, { displayName: clean, count: 1 });
+        }
       }
     }
 

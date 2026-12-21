@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { BarChart3, Building2, ChevronDown, Eye, Smartphone, Calendar, Clock, MapPin, Trophy, Users } from 'lucide-react';
 import AppShell from '@/components/AppShell';
 import { useApp } from '@/context/AppContext';
+import { extractIndividualPlayerNames, isTeamBasedFormat } from '@/lib/matchmaker';
 import { Tournament } from '@/types/tournament';
 
 type Tab = 'site' | 'players' | 'courts';
@@ -173,36 +174,50 @@ function computeStats(tournaments: Tournament[]) {
     formats[t.format] = (formats[t.format] || 0) + 1;
     if (t.location) locations[t.location] = (locations[t.location] || 0) + 1;
 
-    const byId = new Map<string, PlayerStat>();
+    const byId = new Map<string, PlayerStat[]>();
+    const teamFmt = isTeamBasedFormat(t);
+    const seenInSession = new Set<string>();
+
     for (const p of t.participants) {
-      const key = p.name.trim().toLowerCase();
-      if (!key) continue;
-      let ps = players.get(key);
-      if (!ps) {
-        ps = {
-          key,
-          name: p.name.trim(),
-          sessions: 0,
-          matches: 0,
-          wins: 0,
-          losses: 0,
-          ties: 0,
-          pointsFor: 0,
-          days: Array(7).fill(0),
-          hours: Array(24).fill(0),
-          courts: {},
-          locations: {},
-        };
-        players.set(key, ps);
+      const memberNames = extractIndividualPlayerNames(p, teamFmt);
+      const linkedStats: PlayerStat[] = [];
+      for (const rawName of memberNames) {
+        const clean = rawName.trim();
+        const key = clean.toLowerCase();
+        if (!key) continue;
+        let ps = players.get(key);
+        if (!ps) {
+          ps = {
+            key,
+            name: clean,
+            sessions: 0,
+            matches: 0,
+            wins: 0,
+            losses: 0,
+            ties: 0,
+            pointsFor: 0,
+            days: Array(7).fill(0),
+            hours: Array(24).fill(0),
+            courts: {},
+            locations: {},
+          };
+          players.set(key, ps);
+        }
+        if (!seenInSession.has(key)) {
+          seenInSession.add(key);
+          ps.sessions++;
+          totalPlayerSlots++;
+          if (valid) {
+            ps.days[day]++;
+            ps.hours[hour]++;
+          }
+          if (t.location) ps.locations[t.location] = (ps.locations[t.location] || 0) + 1;
+        }
+        linkedStats.push(ps);
       }
-      ps.sessions++;
-      totalPlayerSlots++;
-      if (valid) {
-        ps.days[day]++;
-        ps.hours[hour]++;
+      if (linkedStats.length > 0) {
+        byId.set(p.id, linkedStats);
       }
-      if (t.location) ps.locations[t.location] = (ps.locations[t.location] || 0) + 1;
-      byId.set(p.id, ps);
     }
 
     for (const r of t.rounds) {
@@ -216,14 +231,16 @@ function computeStats(tournaments: Tournament[]) {
 
         const apply = (ids: string[], mine: number, theirs: number) => {
           for (const id of ids) {
-            const ps = byId.get(id);
-            if (!ps) continue;
-            ps.matches++;
-            ps.pointsFor += mine;
-            ps.courts[cn] = (ps.courts[cn] || 0) + 1;
-            if (mine > theirs) ps.wins++;
-            else if (mine < theirs) ps.losses++;
-            else ps.ties++;
+            const list = byId.get(id);
+            if (!list) continue;
+            for (const ps of list) {
+              ps.matches++;
+              ps.pointsFor += mine;
+              ps.courts[cn] = (ps.courts[cn] || 0) + 1;
+              if (mine > theirs) ps.wins++;
+              else if (mine < theirs) ps.losses++;
+              else ps.ties++;
+            }
           }
         };
         apply(m.sideA, m.scoreA, m.scoreB);

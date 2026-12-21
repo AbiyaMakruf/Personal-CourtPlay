@@ -4,10 +4,15 @@ import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Plus, RotateCcw, Sparkles, Users, X } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 
+export interface AssignedTeamResult {
+  name: string;
+  members: [string, string];
+}
+
 interface AssignTeamsModalProps {
   players: string[];
   onBack: () => void;
-  onConfirm: (teamNames: string[]) => void;
+  onConfirm: (teams: AssignedTeamResult[]) => void;
 }
 
 interface TeamSlot {
@@ -139,12 +144,15 @@ export default function AssignTeamsModal({
   const handleConfirm = () => {
     if (!canImport) return;
     haptic([12, 24]);
-    const finalNames = completeTeams.map((t) => {
-      const p1 = players[t.members[0]!] || '';
-      const p2 = players[t.members[1]!] || '';
-      return autoTeamName(p1, p2);
+    const finalTeams: AssignedTeamResult[] = completeTeams.map((t) => {
+      const p1 = (players[t.members[0]!] || '').trim();
+      const p2 = (players[t.members[1]!] || '').trim();
+      return {
+        name: autoTeamName(p1, p2),
+        members: [p1, p2],
+      };
     });
-    onConfirm(finalNames);
+    onConfirm(finalTeams);
   };
 
   const allSlotsFull = teams.every((t) => t.members[0] !== null && t.members[1] !== null);
