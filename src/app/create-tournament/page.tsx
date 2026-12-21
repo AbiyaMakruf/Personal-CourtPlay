@@ -1416,7 +1416,11 @@ export default function CreateTournamentPage() {
               <p className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
                 <Info className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" />
                 <span>
-                  {isTeamMode || formatDef.isSingle
+                  {americanoCourtUsage === 'fill_all' && americanoPlan.hasPartialFinalRound
+                    ? isId
+                      ? 'Semua lapangan terisi tiap ronde (sebagian pasangan mungkin tidak bertemu).'
+                      : 'All courts are filled every round (some pairs may not meet).'
+                    : isTeamMode || formatDef.isSingle
                     ? isId
                       ? 'Semua tim/pemain akan bertemu satu sama lain tepat sekali.'
                       : 'All teams/players will face each other once.'

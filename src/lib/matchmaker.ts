@@ -117,14 +117,14 @@ export function estimateAmericanoFullPlan(
     }
   }
 
-  const totalRounds = Math.max(
-    1,
-    Math.min(30, Math.ceil(exactUniqueMatches / maxMatchesPerRound))
-  );
   const remainder = exactUniqueMatches % maxMatchesPerRound;
   const hasPartialFinalRound = remainder > 0;
 
   if (courtUsage === 'allow_fewer' && hasPartialFinalRound) {
+    const totalRounds = Math.max(
+      1,
+      Math.min(30, Math.ceil(exactUniqueMatches / maxMatchesPerRound))
+    );
     return {
       totalRounds,
       totalMatches: exactUniqueMatches,
@@ -136,6 +136,11 @@ export function estimateAmericanoFullPlan(
     };
   }
 
+  // Fill All Courts: match PDLUP Math.floor(exactUniqueMatches / maxMatchesPerRound)
+  const totalRounds = Math.max(
+    1,
+    Math.min(30, Math.floor(exactUniqueMatches / maxMatchesPerRound))
+  );
   return {
     totalRounds,
     totalMatches: totalRounds * maxMatchesPerRound,
