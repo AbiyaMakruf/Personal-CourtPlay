@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Check, Minus, Plus, RotateCcw, Trophy, X } from 'lucide-react';
 import { Match, ScoringType, SetScore, Tournament } from '@/types/tournament';
 import { useApp } from '@/context/AppContext';
@@ -36,11 +36,84 @@ export default function ScoreboardModal({
       ? match.sideB.map((id) => pMap.get(id) || fallbackName).join(' & ')
       : 'TBD';
 
+  const isBadminton = tournament.sport === 'badminton';
   const scoringType: ScoringType = tournament.scoringType;
   const targetPoints =
     typeof tournament.settings.pointsPerMatch === 'number'
       ? tournament.settings.pointsPerMatch
       : null;
+
+  const badmConfig = useMemo(() => {
+    const cfg = (
+      tournament.settings as Tournament['settings'] & {
+        badmintonScoring?: {
+          preset: 'bwf_bo3' | 'bwf_single_21' | 'bwf_single_30' | 'bwf_single_15';
+          targetPoints: number;
+          deuce: boolean;
+          maxCap: number;
+          bestOf: 1 | 3;
+        };
+      }
+    ).badmintonScoring;
+    if (cfg) return cfg;
+    if (scoringType === 'games_sets') {
+      return {
+        preset: 'bwf_bo3' as const,
+        targetPoints: 21,
+        deuce: true,
+        maxCap: 30,
+        bestOf: 3 as const,
+      };
+    }
+    const pts = targetPoints || 21;
+    return {
+      preset: (pts === 30 ? 'bwf_single_30' : pts === 15 ? 'bwf_single_15' : 'bwf_single_21') as
+        | 'bwf_single_21'
+        | 'bwf_single_30'
+        | 'bwf_single_15',
+      targetPoints: pts,
+      deuce: pts === 21,
+      maxCap: pts === 15 ? 21 : 30,
+      bestOf: 1 as const,
+    };
+  }, [tournament.settings, scoringType, targetPoints]);
+
+  const getBadmintonWinner = (a: number, b: number): 'A' | 'B' | null => {
+    const { targetPoints: tgt, deuce, maxCap } = badmConfig;
+    if (!deuce) {
+      if (a >= tgt && a > b) return 'A';
+      if (b >= tgt && b > a) return 'B';
+      return null;
+    }
+    if (a >= maxCap && a > b) return 'A';
+    if (b >= maxCap && b > a) return 'B';
+    if (a >= tgt && a - b >= 2) return 'A';
+    if (b >= tgt && b - a >= 2) return 'B';
+    return null;
+  };
+
+  const getBadmintonBadges = (a: number, b: number): string[] => {
+    const { targetPoints: tgt, deuce, maxCap } = badmConfig;
+    const winner = getBadmintonWinner(a, b);
+    const badges: string[] = [];
+    if (tgt >= 21 && Math.max(a, b) === 11 && !winner) {
+      badges.push(isId ? 'Interval 11' : 'Interval 11');
+    }
+    if (deuce && !winner && a >= tgt - 1 && b >= tgt - 1 && Math.abs(a - b) <= 1) {
+      if (a === maxCap - 1 && b === maxCap - 1) {
+        badges.push(isId ? `Cap ${maxCap} · Poin Penentu` : `Cap ${maxCap} · Sudden Death`);
+      } else {
+        badges.push('Deuce');
+      }
+    }
+    if (deuce && Math.max(a, b) === maxCap) {
+      badges.push(`Cap ${maxCap}`);
+    }
+    if (winner) {
+      badges.push(isId ? `Pemenang: Tim ${winner}` : `Winner: Side ${winner}`);
+    }
+    return badges;
+  };
 
   const normalRule = tournament.settings.normalScoringRule || {
     mode: 'first_to' as const,
@@ -53,7 +126,9 @@ export default function ScoreboardModal({
 
   const [sets, setSets] = useState<SetScore[]>(
     match.sets && match.sets.length > 0
-      ? match.sets
+      ? isBadminton && match.sets.length < 3
+        ? [...match.sets, ...Array.from({ length: 3 - match.sets.length }, () => ({ teamA: 0, teamB: 0 }))]
+        : match.sets
       : Array.from({ length: tournament.settings.setsPerMatch || 3 }, () => ({
           teamA: 0,
           teamB: 0,
@@ -192,9 +267,82 @@ export default function ScoreboardModal({
     setScoreB(winsB);
   };
 
+  const adjustBadmintonSinglePoint = (side: 'A' | 'B', delta: number) => {
+    haptic();
+    if (side === 'A') {
+      setScoreA((prev) => Math.max(0, Math.min(badmConfig.maxCap, prev + delta)));
+    } else {
+      setScoreB((prev) => Math.max(0, Math.min(badmConfig.maxCap, prev + delta)));
+    }
+  };
+
+  const quickWinBadmintonSingle = (side: 'A' | 'B') => {
+    haptic([12, 20]);
+    const { targetPoints: tgt, deuce, maxCap } = badmConfig;
+    if (side === 'A') {
+      const needed = deuce ? Math.min(maxCap, Math.max(tgt, scoreB + 2)) : tgt;
+      setScoreA(needed);
+    } else {
+      const needed = deuce ? Math.min(maxCap, Math.max(tgt, scoreA + 2)) : tgt;
+      setScoreB(needed);
+    }
+  };
+
+  const updateBadmintonSetScore = (idx: number, nextA: number, nextB: number) => {
+    haptic();
+    const clampedA = Math.max(0, Math.min(badmConfig.maxCap, nextA));
+    const clampedB = Math.max(0, Math.min(badmConfig.maxCap, nextB));
+    const updated = sets.map((s, i) =>
+      i === idx ? { teamA: clampedA, teamB: clampedB } : s
+    );
+    setSets(updated);
+
+    const g1W = updated[0] ? getBadmintonWinner(updated[0].teamA, updated[0].teamB) : null;
+    const g2W = updated[1] ? getBadmintonWinner(updated[1].teamA, updated[1].teamB) : null;
+    const g3Active =
+      Boolean(g1W && g2W && g1W !== g2W) ||
+      Boolean(updated[2] && (updated[2].teamA > 0 || updated[2].teamB > 0));
+    const active = g3Active ? updated.slice(0, 3) : updated.slice(0, 2);
+
+    let winsA = 0;
+    let winsB = 0;
+    for (const s of active) {
+      const w = getBadmintonWinner(s.teamA, s.teamB);
+      if (w === 'A') winsA++;
+      else if (w === 'B') winsB++;
+    }
+    setScoreA(winsA);
+    setScoreB(winsB);
+  };
+
   const handleSave = (markFinished: boolean) => {
     haptic([12, 30, 12]);
     if (scoringType === 'games_sets') {
+      if (isBadminton) {
+        const g1W = sets[0] ? getBadmintonWinner(sets[0].teamA, sets[0].teamB) : null;
+        const g2W = sets[1] ? getBadmintonWinner(sets[1].teamA, sets[1].teamB) : null;
+        const g3Active =
+          Boolean(g1W && g2W && g1W !== g2W) ||
+          Boolean(sets[2] && (sets[2].teamA > 0 || sets[2].teamB > 0));
+        const activeSets = g3Active ? sets.slice(0, 3) : sets.slice(0, 2);
+        let winsA = 0;
+        let winsB = 0;
+        for (const s of activeSets) {
+          const w = getBadmintonWinner(s.teamA, s.teamB);
+          if (w === 'A') winsA++;
+          else if (w === 'B') winsB++;
+        }
+        onSave({
+          ...match,
+          scoreA: winsA,
+          scoreB: winsB,
+          sets: activeSets,
+          finished: markFinished,
+        });
+        onClose();
+        return;
+      }
+
       let winsA = 0;
       let winsB = 0;
       for (const s of sets) {
@@ -289,7 +437,122 @@ export default function ScoreboardModal({
         </div>
 
         {/* POINT SCORING MODE */}
-        {scoringType === 'points' && (
+        {scoringType === 'points' && isBadminton && (() => {
+          const badges = getBadmintonBadges(scoreA, scoreB);
+          const winner = getBadmintonWinner(scoreA, scoreB);
+          return (
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-[var(--primary)]/35 bg-[var(--primary-soft)]/50 px-3.5 py-2.5 text-center text-xs font-bold text-[var(--primary)]">
+                {isId
+                  ? `Rally Point Badminton · Target ${badmConfig.targetPoints} Poin${
+                      badmConfig.deuce ? ` · Deuce (Cap ${badmConfig.maxCap})` : ' · Tanpa Deuce'
+                    }`
+                  : `Badminton Rally Point · First to ${badmConfig.targetPoints}${
+                      badmConfig.deuce ? ` · Deuce (Cap ${badmConfig.maxCap})` : ' · No Deuce'
+                    }`}
+              </div>
+
+              {badges.length > 0 && (
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  {badges.map((b) => (
+                    <span
+                      key={b}
+                      className="rounded-full bg-[var(--gold-soft)] border border-[var(--gold)]/60 px-2.5 py-1 text-[11px] font-extrabold text-[var(--primary)]"
+                    >
+                      {b}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                {/* Side A Independent Counter */}
+                <div
+                  className={`flex flex-col items-center gap-3 rounded-3xl border p-4 transition ${
+                    winner === 'A'
+                      ? 'border-[var(--primary)] bg-[var(--primary-soft)]/40 ring-2 ring-[var(--gold)]'
+                      : 'border-[var(--border-warm)] bg-[var(--bg-surface)]'
+                  }`}
+                >
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate max-w-full">
+                    {isId ? 'Tim A' : 'Side A'}
+                  </span>
+                  <div className="font-display text-4xl font-extrabold text-[var(--primary)]">
+                    {scoreA}
+                  </div>
+                  <div className="flex items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      aria-label={isId ? 'Kurangi poin Tim A' : 'Decrease Side A points'}
+                      onClick={() => adjustBadmintonSinglePoint('A', -1)}
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-warm)] bg-[var(--bg-elevated)] active:scale-95 transition"
+                    >
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={isId ? 'Tambah poin Tim A' : 'Increase Side A points'}
+                      onClick={() => adjustBadmintonSinglePoint('A', 1)}
+                      className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary)] text-[var(--primary-fg)] active:scale-95 transition"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => quickWinBadmintonSingle('A')}
+                    className="w-full rounded-xl border border-[var(--primary)]/40 bg-[var(--primary-soft)] py-2 text-[11px] font-extrabold text-[var(--primary)] active:scale-95 transition"
+                  >
+                    {isId ? `Menang ${badmConfig.targetPoints}` : `Win ${badmConfig.targetPoints}`}
+                  </button>
+                </div>
+
+                {/* Side B Independent Counter */}
+                <div
+                  className={`flex flex-col items-center gap-3 rounded-3xl border p-4 transition ${
+                    winner === 'B'
+                      ? 'border-[var(--primary)] bg-[var(--gold-soft)]/40 ring-2 ring-[var(--gold)]'
+                      : 'border-[var(--border-warm)] bg-[var(--bg-surface)]'
+                  }`}
+                >
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate max-w-full">
+                    {isId ? 'Tim B' : 'Side B'}
+                  </span>
+                  <div className="font-display text-4xl font-extrabold text-[var(--primary)]">
+                    {scoreB}
+                  </div>
+                  <div className="flex items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      aria-label={isId ? 'Kurangi poin Tim B' : 'Decrease Side B points'}
+                      onClick={() => adjustBadmintonSinglePoint('B', -1)}
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-warm)] bg-[var(--bg-elevated)] active:scale-95 transition"
+                    >
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={isId ? 'Tambah poin Tim B' : 'Increase Side B points'}
+                      onClick={() => adjustBadmintonSinglePoint('B', 1)}
+                      className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--gold)] text-[#2A1215] active:scale-95 transition"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => quickWinBadmintonSingle('B')}
+                    className="w-full rounded-xl border border-[var(--gold)]/60 bg-[var(--gold-soft)] py-2 text-[11px] font-extrabold text-[#2A1215] active:scale-95 transition"
+                  >
+                    {isId ? `Menang ${badmConfig.targetPoints}` : `Win ${badmConfig.targetPoints}`}
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {scoringType === 'points' && !isBadminton && (
           <div className="space-y-4">
             {targetPoints ? (
               <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-4 space-y-3">
@@ -523,7 +786,141 @@ export default function ScoreboardModal({
         )}
 
         {/* GAMES & SETS MODE */}
-        {scoringType === 'games_sets' && (
+        {scoringType === 'games_sets' && isBadminton && (() => {
+          const g1W = sets[0] ? getBadmintonWinner(sets[0].teamA, sets[0].teamB) : null;
+          const g2W = sets[1] ? getBadmintonWinner(sets[1].teamA, sets[1].teamB) : null;
+          const showGame3 =
+            Boolean(g1W && g2W && g1W !== g2W) ||
+            Boolean(sets[2] && (sets[2].teamA > 0 || sets[2].teamB > 0));
+          const visibleSets = showGame3 ? sets.slice(0, 3) : sets.slice(0, 2);
+
+          return (
+            <div className="space-y-3">
+              <div className="rounded-2xl border border-[var(--gold)]/50 bg-[var(--gold-soft)]/50 p-2.5 text-center text-xs font-bold text-[var(--primary)]">
+                {isId
+                  ? `BWF Best of 3 Games · Target ${badmConfig.targetPoints} · Deuce Cap ${badmConfig.maxCap} · Interval 11`
+                  : `BWF Best of 3 Games · First to ${badmConfig.targetPoints} · Deuce Cap ${badmConfig.maxCap} · Interval 11`}
+              </div>
+
+              <div className="space-y-3">
+                {visibleSets.map((set, idx) => {
+                  const badges = getBadmintonBadges(set.teamA, set.teamB);
+                  const gameWinner = getBadmintonWinner(set.teamA, set.teamB);
+                  return (
+                    <div
+                      key={idx}
+                      className={`rounded-3xl border bg-[var(--bg-surface)] p-3.5 space-y-2.5 transition ${
+                        gameWinner
+                          ? 'border-[var(--primary)]/50'
+                          : 'border-[var(--border-warm)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => updateBadmintonSetScore(idx, set.teamA - 1, set.teamB)}
+                            className="h-9 w-9 rounded-xl border border-[var(--border-warm)] flex items-center justify-center active:scale-95 transition"
+                          >
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="w-8 text-center font-display text-xl font-extrabold text-[var(--primary)]">
+                            {set.teamA}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateBadmintonSetScore(idx, set.teamA + 1, set.teamB)}
+                            className="h-9 w-9 rounded-xl bg-[var(--primary)] text-[var(--primary-fg)] flex items-center justify-center active:scale-95 transition"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        <div className="text-center">
+                          <span className="block text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
+                            Game {idx + 1}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => updateBadmintonSetScore(idx, set.teamA, set.teamB - 1)}
+                            className="h-9 w-9 rounded-xl border border-[var(--border-warm)] flex items-center justify-center active:scale-95 transition"
+                          >
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="w-8 text-center font-display text-xl font-extrabold text-[var(--primary)]">
+                            {set.teamB}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateBadmintonSetScore(idx, set.teamA, set.teamB + 1)}
+                            className="h-9 w-9 rounded-xl bg-[var(--gold)] text-[#2A1215] flex items-center justify-center active:scale-95 transition"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {badges.length > 0 && (
+                        <div className="flex flex-wrap items-center justify-center gap-1.5">
+                          {badges.map((b) => (
+                            <span
+                              key={b}
+                              className="rounded-full bg-[var(--gold-soft)] border border-[var(--gold)]/60 px-2 py-0.5 text-[10px] font-extrabold text-[var(--primary)]"
+                            >
+                              {b}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap justify-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const tgt = badmConfig.targetPoints;
+                            const needed = badmConfig.deuce
+                              ? Math.min(badmConfig.maxCap, Math.max(tgt, set.teamB + 2))
+                              : tgt;
+                            updateBadmintonSetScore(idx, needed, set.teamB);
+                          }}
+                          className="rounded-lg border border-[var(--primary)]/35 bg-[var(--primary-soft)] px-2.5 py-1 text-[10px] font-bold text-[var(--primary)]"
+                        >
+                          {isId ? `Tim A ${badmConfig.targetPoints}` : `Side A ${badmConfig.targetPoints}`}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const tgt = badmConfig.targetPoints;
+                            const needed = badmConfig.deuce
+                              ? Math.min(badmConfig.maxCap, Math.max(tgt, set.teamA + 2))
+                              : tgt;
+                            updateBadmintonSetScore(idx, set.teamA, needed);
+                          }}
+                          className="rounded-lg border border-[var(--gold)]/55 bg-[var(--gold-soft)] px-2.5 py-1 text-[10px] font-bold text-[#2A1215]"
+                        >
+                          {isId ? `Tim B ${badmConfig.targetPoints}` : `Side B ${badmConfig.targetPoints}`}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {!showGame3 && (
+                <p className="text-center text-[11px] font-medium text-[var(--text-muted)]">
+                  {isId
+                    ? 'Game 3 akan otomatis muncul jika skor game imbang 1–1.'
+                    : 'Game 3 appears automatically if games are tied 1–1.'}
+                </p>
+              )}
+            </div>
+          );
+        })()}
+
+        {scoringType === 'games_sets' && !isBadminton && (
           <div className="space-y-3">
             <div className="rounded-2xl border border-[var(--gold)]/50 bg-[var(--gold-soft)]/50 p-2.5 text-center text-xs font-bold text-[var(--primary)]">
               {isId

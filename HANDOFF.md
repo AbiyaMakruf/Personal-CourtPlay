@@ -1,6 +1,6 @@
 # Project Handoff — CourtPlay
 
-- **Last Updated:** 2026-12-23 22:15 +07:00
+- **Last Updated:** 2026-12-23 22:35 +07:00
 - **Last Device:** Windows
 - **Active Branch:** `main`
 - **GitHub Remote:** `https://github.com/AbiyaMakruf/Personal-CourtPlay.git` (strictly isolated from `Personal-MCPadel.git`)
@@ -15,6 +15,24 @@
 - CourtPlay uses its own **new** Vercel project (`courtplay`), **new** Neon Postgres DB, and **new** Vercel Blob store.
 
 ## Completed
+- **v2 — Public UX Cleanup, Badminton Module & Admin Dashboard:**
+  - **Public UX & Minimal Navigation (`AppShell.tsx`, `profile/page.tsx`, `profile/stats/page.tsx`, `profile/documentation/page.tsx`):**
+    - Simplified bottom nav to **Home (`/`)** & **Profile (`/profile`)** (+ **Admin (`/admin`)** shown strictly when `user.role === 'admin'`).
+    - Removed **Storage Usage** (DB/Blob) from `/profile` and **Website Analytics** (`/api/visit`) from `/profile/stats`.
+    - Added **Padel | Badminton** sport filter in `/profile/stats` and `All | Padel | Badminton` filter + sport badge in `/profile/documentation`.
+    - Persisted profile display name edits directly to Postgres via `PATCH /api/auth/me`.
+  - **Full Badminton Module (`page.tsx`, `badminton/page.tsx`, `MatchTypePicker.tsx`, `create-tournament/page.tsx`, `ScoreboardModal.tsx`, `tournament/[id]/page.tsx`, `live/[id]/page.tsx`, `LiveIntroOverlay.tsx`):**
+    - Activated **Badminton** card on Sport Picker & Landing Page.
+    - Created dedicated `/badminton` dashboard (`sport === 'badminton'`, separate sort/group storage keys).
+    - Added 8 authentic Badminton formats (`Mabar Rotasi`, `Mabar Seimbang`, `Mixed Doubles Rotation`, `Doubles Round Robin`, `Singles Round Robin 1v1`, `King of the Court`, `Knockout`, `Group Stage + Knockout`).
+    - Added 4 BWF/Mabar Rally Point scoring presets (`BWF 21 Best of 3` with Interval 11 / Deuce / Hard Cap 30, `Single Game 21`, `Mabar 30 Poin`, `Quick 15 Poin`) — NO tennis `15-30-40` scoring.
+    - Default Badminton leaderboard sort set to `wins` (BWF standard).
+    - Added sport badges & per-game score pills (`21-18 · 19-21 · 21-15`) across Host, Live view, and intro overlay.
+  - **Admin Role, Security & Dashboard (`lib/auth.ts`, `lib/db.ts`, `api/admin/**`, `app/admin/page.tsx`):**
+    - Added idempotent `role` (`user`|`admin`) & `is_active` columns on `users` with `ensureBootstrapAdmin()` driven by `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+    - Locked `/api/storage-stats`, `GET /api/visit`, and all `/api/admin/{overview,users,tournaments}` routes behind `requireAdmin()` (`401`/`403`).
+    - Built mobile-first `/admin` dashboard with 4 tabs: `Overview` (KPIs + Neon/Blob storage meters), `Users` (full CRUD with self-delete/suspend guards), `Analytics` (website visits), and `Tournaments` (moderation).
+- **v1 — Initial CourtPlay Transformation (Earlier Completed):**
 - **Folder & Git Remote Migration:** Renamed local folder from `Personal-MCPadel` to `Personal-CourtPlay` and switched `origin` strictly to `https://github.com/AbiyaMakruf/Personal-CourtPlay.git`.
 - **Brand Assets & PWA Icons:** Copied `logo_1.png` (`public/brand/logo-horizontal.png`), `logo_2.png` (`public/brand/logo-stacked.png`), `logo_3.png` (`public/brand/logo-mark.png`); generated square `#0C0C0C` PWA icons (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`); removed old `logo.jpeg`.
 - **Design System (`src/app/globals.css`, `src/app/layout.tsx`, `src/app/manifest.ts`, `src/lib/storage.ts`):**
@@ -49,6 +67,8 @@
   - `DATABASE_URL` (brand-new Neon Postgres database for CourtPlay)
   - `BLOB_READ_WRITE_TOKEN` (brand-new Vercel Blob store for CourtPlay)
   - `AUTH_SECRET` (random 32+ byte hex secret)
+  - `ADMIN_EMAIL` (`admin@courtplay.com` — auto-bootstrapped as `role='admin'`)
+  - `ADMIN_PASSWORD` (secret password for initial admin login; never commit to Git)
 - On a new Windows or macOS machine:
   1. `git pull`
   2. `npm install`

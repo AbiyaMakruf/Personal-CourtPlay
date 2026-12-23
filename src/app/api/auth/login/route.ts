@@ -2,12 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   SESSION_COOKIE_NAME,
   createSession,
+  ensureBootstrapAdmin,
   findUserByEmail,
   getSessionCookieOptions,
   verifyPassword,
 } from '@/lib/auth';
 
 export async function POST(req: NextRequest) {
+  await ensureBootstrapAdmin();
+
   let body: { email?: string; password?: string } | null = null;
   try {
     body = (await req.json()) as { email?: string; password?: string };
@@ -34,11 +37,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (userRecord.isActive === false) {
+      return NextResponse.json(
+        { error: 'Account is suspended.' },
+        { status: 403 }
+      );
+    }
+
     const token = await createSession(userRecord.id);
     const user = {
       id: userRecord.id,
       name: userRecord.name,
       email: userRecord.email,
+      role: userRecord.role,
+      isActive: true,
     };
 
     const res = NextResponse.json({ user });

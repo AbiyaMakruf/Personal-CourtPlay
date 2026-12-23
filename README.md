@@ -10,14 +10,15 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · Neon Pos
 
 | Route | Access | Description |
 | --- | --- | --- |
-| `/` | Public / Auth | **Landing Page** when signed out; **Sport Picker** (Padel active, Badminton disabled) when signed in |
-| `/login` | Public | Email & password sign-in |
-| `/register` | Public | Account registration |
-| `/padel` | Auth | Padel tournament dashboard (search, sort, group by, bulk actions) |
-| `/create-tournament` | Auth | Create Padel tournament (19 formats + Reclub import) |
+| `/` | Public / Auth | **Landing Page** when signed out; **Sport Picker** (**Padel** → `/padel`, **Badminton** → `/badminton`) when signed in |
+| `/login`, `/register` | Public | Email & password sign-in / registration |
+| `/padel` | Auth | Padel tournament dashboard (19 formats) |
+| `/badminton` | Auth | Badminton tournament dashboard (8 formats, BWF Rally Point scoring) |
+| `/create-tournament` | Auth | Create Padel or Badminton (`?sport=badminton`) tournament + Reclub import |
 | `/tournament/[id]` | Auth (Owner) | Host tournament view (`Rounds`, `Leaderboard`, `Documentation`) |
 | `/live/[id]` | Public | Read-only spectator view with auto-polling & Court Reveal intro |
-| `/profile`, `/profile/stats`, `/profile/documentation` | Auth | Organizer profile, analytics, storage meter & photo gallery |
+| `/profile`, `/profile/stats`, `/profile/documentation` | Auth | Profile, player/court stats (filtered by sport) & photo gallery |
+| `/admin` | Admin Only | KPI overview, Neon/Blob storage meters, User CRUD, Website Analytics, Tournament moderation |
 
 ## Environment Variables
 
@@ -26,6 +27,8 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · Neon Pos
 | `DATABASE_URL` | Neon Postgres connection string for users, sessions, tournaments, aliases, and visits |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob token for photo documentation uploads and storage stats |
 | `AUTH_SECRET` | Random secret key reserved for session/token signing |
+| `ADMIN_EMAIL` | Email address auto-bootstrapped as platform `admin` |
+| `ADMIN_PASSWORD` | Initial password for the bootstrap `admin` account |
 
 Never commit `.env*` files or `.vercel/`.
 

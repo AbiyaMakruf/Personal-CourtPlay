@@ -23,6 +23,7 @@ import {
 interface MatchTypePickerProps {
   value: TournamentFormatId;
   onChange: (format: TournamentFormatId) => void;
+  sport?: 'padel' | 'badminton';
 }
 
 interface CategoryGroup {
@@ -97,6 +98,86 @@ const MATCH_TYPE_CATEGORIES: CategoryGroup[] = [
   },
 ];
 
+const BADMINTON_CATEGORIES: CategoryGroup[] = [
+  {
+    id: 'mabar',
+    labelEn: 'Mabar / Social',
+    labelId: 'Mabar / Sosial',
+    icon: Shuffle,
+    formatIds: ['americano', 'mexicano', 'mix_americano'],
+  },
+  {
+    id: 'league',
+    labelEn: 'League / Round Robin',
+    labelId: 'Liga / Round Robin',
+    icon: Trophy,
+    formatIds: ['team_americano', 'single_americano', 'koth'],
+  },
+  {
+    id: 'bracket',
+    labelEn: 'Tournament / Bracket',
+    labelId: 'Turnamen / Bagan',
+    icon: GitBranch,
+    formatIds: ['knockout', 'group_stage'],
+  },
+];
+
+const BADMINTON_FORMAT_LABELS: Partial<
+  Record<
+    TournamentFormatId,
+    { nameEn: string; nameId: string; descEn: string; descId: string }
+  >
+> = {
+  americano: {
+    nameEn: 'Mabar Rotasi (Rotating Doubles)',
+    nameId: 'Mabar Rotasi (Ganda Bergantian)',
+    descEn: 'Rotate partners every round. Individual wins & points ranking.',
+    descId: 'Ganti pasangan tiap ronde. Peringkat dihitung per individu.',
+  },
+  mexicano: {
+    nameEn: 'Mabar Seimbang (Smart Pairing)',
+    nameId: 'Mabar Seimbang (Pairing Cerdas)',
+    descEn: 'Dynamic balanced doubles each round based on live standings.',
+    descId: 'Pasangan ganda seimbang otomatis tiap ronde sesuai klasemen.',
+  },
+  mix_americano: {
+    nameEn: 'Mixed Doubles Rotation',
+    nameId: 'Rotasi Ganda Campuran',
+    descEn: 'Mixed pairs (♂♀). Rotate partners and opponents each round.',
+    descId: 'Pasangan campuran (♂♀). Bergantian rekan dan lawan tiap ronde.',
+  },
+  team_americano: {
+    nameEn: 'Doubles Round Robin',
+    nameId: 'Round Robin Ganda',
+    descEn: 'Fixed doubles pairs. Every pair plays all other pairs.',
+    descId: 'Pasangan ganda tetap. Setiap pasangan melawan semua pasangan lain.',
+  },
+  single_americano: {
+    nameEn: 'Singles Round Robin (1v1)',
+    nameId: 'Round Robin Tunggal (1v1)',
+    descEn: '1v1 singles league. Every player faces everyone once.',
+    descId: 'Liga tunggal 1v1. Setiap pemain bertemu semua lawan sekali.',
+  },
+  koth: {
+    nameEn: 'King of the Court',
+    nameId: 'King of the Court',
+    descEn: 'Winners move up courts, losers move down. Top court scores bonus.',
+    descId: 'Pemenang naik lapangan, yang kalah turun. Lapangan atas dapat bonus.',
+  },
+  knockout: {
+    nameEn: 'Knockout',
+    nameId: 'Knockout (Sistem Gugur)',
+    descEn: 'Elimination bracket. Lose and you are out.',
+    descId: 'Bagan sistem gugur. Kalah langsung tersingkir.',
+  },
+  group_stage: {
+    nameEn: 'Group Stage + Knockout',
+    nameId: 'Penyisihan Grup + Gugur',
+    descEn: 'Round robin inside groups, top pairs advance to knockout.',
+    descId: 'Round robin dalam grup, peringkat atas lanjut ke babak gugur.',
+  },
+};
+
 function getFormatIcon(f: FormatDefinition) {
   if (f.isMix) return Users;
   if (f.isTeam) return Users;
@@ -110,15 +191,39 @@ function getFormatIcon(f: FormatDefinition) {
   return Shuffle;
 }
 
-export default function MatchTypePicker({ value, onChange }: MatchTypePickerProps) {
+export default function MatchTypePicker({
+  value,
+  onChange,
+  sport = 'padel',
+}: MatchTypePickerProps) {
   const { settings, haptic } = useApp();
   const isId = settings.language === 'id';
+  const isBadminton = sport === 'badminton';
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
+  const categories = isBadminton ? BADMINTON_CATEGORIES : MATCH_TYPE_CATEGORIES;
   const formatMap = new Map(FORMAT_DEFINITIONS.map((f) => [f.id, f]));
   const selected = formatMap.get(value) || FORMAT_DEFINITIONS[0];
   const SelectedIcon = getFormatIcon(selected);
+
+  const getDisplayName = (f: FormatDefinition) => {
+    if (isBadminton && BADMINTON_FORMAT_LABELS[f.id]) {
+      return isId
+        ? BADMINTON_FORMAT_LABELS[f.id]!.nameId
+        : BADMINTON_FORMAT_LABELS[f.id]!.nameEn;
+    }
+    return f.name;
+  };
+
+  const getDisplayDesc = (f: FormatDefinition) => {
+    if (isBadminton && BADMINTON_FORMAT_LABELS[f.id]) {
+      return isId
+        ? BADMINTON_FORMAT_LABELS[f.id]!.descId
+        : BADMINTON_FORMAT_LABELS[f.id]!.descEn;
+    }
+    return isId ? f.shortDescId : f.shortDesc;
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -161,7 +266,7 @@ export default function MatchTypePicker({ value, onChange }: MatchTypePickerProp
             <SelectedIcon className="h-4 w-4" />
           </span>
           <span className="text-sm font-bold text-[var(--text-primary)] truncate">
-            {selected.name}
+            {getDisplayName(selected)}
           </span>
         </div>
         <ChevronDown
@@ -179,7 +284,7 @@ export default function MatchTypePicker({ value, onChange }: MatchTypePickerProp
           className="absolute left-0 right-0 top-full z-40 mt-1.5 overflow-hidden rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface)] shadow-2xl animate-mc-pop"
         >
           <div className="max-h-[60dvh] overflow-y-auto divide-y divide-[var(--border-warm)]/60">
-            {MATCH_TYPE_CATEGORIES.map((cat) => {
+            {categories.map((cat) => {
               const CatIcon = cat.icon;
               const items = cat.formatIds
                 .map((id) => formatMap.get(id))
@@ -228,10 +333,10 @@ export default function MatchTypePicker({ value, onChange }: MatchTypePickerProp
                                 isSelected ? 'text-[var(--primary)]' : 'text-[var(--text-primary)]'
                               }`}
                             >
-                              {f.name}
+                              {getDisplayName(f)}
                             </span>
                             <span className="mt-0.5 block text-xs leading-snug text-[var(--text-secondary)]">
-                              {isId ? f.shortDescId : f.shortDesc}
+                              {getDisplayDesc(f)}
                             </span>
                           </span>
                         </button>

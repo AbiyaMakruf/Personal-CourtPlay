@@ -9,6 +9,7 @@ export interface LiveIntroOverlayProps {
   variant: LiveIntroVariant;
   tournamentName: string;
   formatName: string;
+  sport?: 'padel' | 'badminton';
   location?: string;
   status?: 'active' | 'finished';
   isId?: boolean;
@@ -21,6 +22,7 @@ export default function LiveIntroOverlay({
   variant,
   tournamentName,
   formatName,
+  sport,
   location,
   status = 'active',
   isId = true,
@@ -61,6 +63,7 @@ export default function LiveIntroOverlay({
   }, [variant, durationMs]);
 
   const hasLocation = Boolean(location && location.trim().length > 0);
+  const sportLabel = sport ? (sport === 'badminton' ? 'BADMINTON' : 'PADEL') : null;
   const isExiting = phase === 'exiting';
   const liveLabel =
     status === 'active'
@@ -150,6 +153,7 @@ export default function LiveIntroOverlay({
             style={{ animationDelay: '0.08s' }}
           >
             <span className="h-1.5 w-1.5 rounded-full bg-[#A3CE14] animate-pulse" />
+            {sportLabel ? `${sportLabel} · ` : ''}
             {liveLabel}
           </div>
 
@@ -253,6 +257,7 @@ export default function LiveIntroOverlay({
 
             <div className="inline-flex items-center gap-1.5 rounded-full bg-[#A3CE14]/20 px-2.5 py-0.5 text-[10px] font-extrabold tracking-[0.18em] text-[#F4FDCA]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#A3CE14] animate-pulse" />
+              {sportLabel ? `${sportLabel} · ` : ''}
               {liveLabel}
             </div>
 
@@ -346,6 +351,7 @@ export default function LiveIntroOverlay({
           <div className="mt-4">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--success)]">
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)] animate-pulse" />
+              {sportLabel ? `${sportLabel} · ` : ''}
               {liveLabel}
             </span>
 

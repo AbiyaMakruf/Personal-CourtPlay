@@ -50,11 +50,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const role: 'user' | 'admin' = adminEmail && email === adminEmail ? 'admin' : 'user';
     const passwordHash = hashPassword(password);
-    const user = await createUser({ name, email, passwordHash });
+    const user = await createUser({ name, email, passwordHash, role, isActive: true });
     const token = await createSession(user.id);
 
-    const res = NextResponse.json({ user }, { status: 201 });
+    const res = NextResponse.json(
+      {
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          isActive: true,
+        },
+      },
+      { status: 201 }
+    );
     res.cookies.set(SESSION_COOKIE_NAME, token, getSessionCookieOptions());
     return res;
   } catch (err) {

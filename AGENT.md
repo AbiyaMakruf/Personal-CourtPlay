@@ -24,20 +24,22 @@ Guidance for AI coding agents working on **CourtPlay** (Next.js 15, React 19, Ta
 5. **Dropdowns:** always use `src/components/SelectField.tsx`, never raw `<select>`.
 6. **Destructive actions need a confirmation modal** (delete photo, delete participant, reshuffle, etc.).
 7. **Design System:** Default **Dark Mode** (`Blackout` `#0C0C0C`–`#575757` + `Lime Chartreuse` `#A3CE14` / `#D7F462` / `#F4FDCA`) with derived accessible **Light Mode** (`#F7F9F4` / `#FFFFFF` + `#5F7D0E` / `#4C6311`). Buttons using `bg-[var(--primary)]` or `bg-[var(--cta-bg)]` MUST use `text-[var(--primary-fg)]` or `text-[var(--cta-fg)]` so dark-mode Lime buttons always have dark `#0C0C0C` text.
-8. **Never commit secrets.** `.env*` and `.vercel` are git-ignored; use `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`, and `AUTH_SECRET` from env only.
+8. **Never commit secrets.** `.env*` and `.vercel` are git-ignored; use `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`, `AUTH_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` from env only.
 9. **Reclub import** imports player names only; never touch the tournament name.
 10. **Share image templates** must stay transparent by default (`clearRect`), have no footer text, and include the CourtPlay logo (`/brand/logo-mark.png`).
-11. **Multi-user isolation.** Every private API route must call `getCurrentUser()` and scope reads/writes to `user.id`. Only `GET /api/tournaments/[id]` stays public (read-only) for `/live/[id]`.
+11. **Multi-user & admin isolation.** Every private API route must call `getCurrentUser()` and scope reads/writes to `user.id`. Infra/global routes (`/api/admin/*`, `/api/storage-stats`, `GET /api/visit`) MUST call `requireAdmin()`. Only `GET /api/tournaments/[id]` and `POST /api/visit` stay public.
 
 ## Architecture notes
 
 - **Routing & Flow:**
-  - `/` (`src/app/page.tsx`): unauthenticated visitors see the **CourtPlay Landing Page**; authenticated users see the **Sport Picker** (**Padel** active → `/padel`, **Badminton** disabled / Coming Soon).
-  - `/login` & `/register`: custom email + password auth backed by Neon Postgres (`users`, `sessions`) and HTTP-only session cookie `courtplay_session`.
-  - `/padel`: Padel tournament dashboard (moved from old `/`).
-  - `/create-tournament`, `/tournament/[id]`, `/profile`, `/profile/stats`, `/profile/documentation`: protected via `AppShell` (redirects to `/login` when unauthenticated).
-  - `/live/[id]`: public read-only spectator view (6s polling, Court Reveal intro).
-- `src/lib/auth.ts` – `crypto.scryptSync` password hashing, `timingSafeEqual`, DB-backed sessions (with warm-memory fallback when `DATABASE_URL` is unset).
+  - `/` (`src/app/page.tsx`): unauthenticated visitors see the **CourtPlay Landing Page**; authenticated users see the **Sport Picker** (**Padel** active → `/padel`, **Badminton** active → `/badminton`).
+  - `/login` & `/register`: custom email + password auth backed by Neon Postgres (`users` with `role` & `is_active`, `sessions`) and HTTP-only session cookie `courtplay_session`.
+  - `/padel` & `/badminton`: dedicated sport tournament dashboards (never mixed). Bottom nav stays minimal: **Home** (`/`) and **Profile** (`/profile`), plus **Admin** (`/admin`) visible only to `role === 'admin'`.
+  - `/create-tournament` (Padel) & `/create-tournament?sport=badminton` (Badminton — 8 formats + 4 BWF Rally Point presets: BWF 21 Bo3, Single 21, Mabar 30, Quick 15).
+  - `/admin`: Admin-only dashboard (`Overview` + Neon/Blob storage meters, `Users` CRUD, `Analytics` from `/api/visit`, `Tournaments` moderation).
+  - `/profile`, `/profile/stats` (Players & Courts only, sport filter `Padel | Badminton`), `/profile/documentation` (sport filter `All | Padel | Badminton`).
+  - `/live/[id]`: public read-only spectator view (6s polling, Court Reveal intro, sport badge & per-game Badminton score pills).
+- `src/lib/auth.ts` – `crypto.scryptSync` password hashing, `timingSafeEqual`, DB-backed sessions, `ensureBootstrapAdmin()` (`ADMIN_EMAIL` / `ADMIN_PASSWORD`), `requireAdmin()`.
 - `src/lib/db.ts` – Neon access (`users`, `sessions`, `tournaments` with `user_id` & `sport`, `deleted_tournaments` composite PK `(user_id, id)`, `player_aliases` composite PK `(user_id, alias)`, `site_visits`).
 - `src/lib/matchmaker.ts` – all pairing/scheduling logic (19 formats including Americano, Mexicano family, KOTH, Knockout, Group+Knockout, `reshuffleRoundSmart`).
 - `src/context/AppContext.tsx` – global state, session loading via `/api/auth/me`, `login`/`register`/`logout`, synchronous tournament sync, Pull-to-Refresh (`courtplay:refresh`).

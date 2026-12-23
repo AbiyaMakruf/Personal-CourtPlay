@@ -7,8 +7,6 @@ import {
   BarChart3,
   Camera,
   CheckCircle2,
-  Clock,
-  Lock,
   Moon,
   Share2,
   Sun,
@@ -28,6 +26,12 @@ export default function HomePage() {
     const padelList = tournaments.filter((t) => (t.sport || 'padel') === 'padel');
     const active = padelList.filter((t) => t.status === 'active').length;
     return { total: padelList.length, active };
+  }, [tournaments]);
+
+  const badmintonStats = useMemo(() => {
+    const list = tournaments.filter((t) => t.sport === 'badminton');
+    const active = list.filter((t) => t.status === 'active').length;
+    return { total: list.length, active };
   }, [tournaments]);
 
   if (!hydrated) {
@@ -66,7 +70,7 @@ export default function HomePage() {
                 {isId ? 'Pilih Olahraga' : 'Select a Sport'}
               </h2>
               <span className="text-[11px] font-semibold text-[var(--text-muted)]">
-                {isId ? '1 Aktif • 1 Segera' : '1 Live • 1 Soon'}
+                {isId ? '2 Aktif' : '2 Live'}
               </span>
             </div>
 
@@ -119,43 +123,53 @@ export default function HomePage() {
                 </div>
               </Link>
 
-              {/* Badminton Card — DISABLED / COMING SOON */}
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                className="relative overflow-hidden rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] p-5 opacity-65 cursor-not-allowed text-left flex flex-col justify-between min-h-[210px]"
+              {/* Badminton Card — ACTIVE */}
+              <Link
+                href="/badminton"
+                onClick={() => haptic()}
+                className="group relative overflow-hidden rounded-3xl border-2 border-[var(--primary)]/50 bg-[var(--bg-surface)] p-5 shadow-md hover:border-[var(--primary)] hover:shadow-xl transition flex flex-col justify-between min-h-[210px]"
               >
-                <div className="flex items-start justify-between gap-3 w-full">
-                  <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-[var(--bg-elevated)] text-[var(--text-muted)]">
-                    <Lock className="h-5 w-5" />
+                <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-[var(--primary)]/15 blur-2xl group-hover:bg-[var(--primary)]/25 transition" />
+
+                <div className="relative flex items-start justify-between gap-3 w-full">
+                  <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-[var(--cta-bg)] text-[var(--cta-fg)] shadow-md">
+                    <Zap className="h-6 w-6" />
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-secondary)]">
-                    <Clock className="h-3 w-3" />
-                    {isId ? 'Segera Hadir' : 'Coming Soon'}
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--primary-soft)] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[var(--primary)]">
+                    <CheckCircle2 className="h-3 w-3" />
+                    {isId ? 'Tersedia' : 'Available'}
                   </span>
                 </div>
 
-                <div className="mt-5 space-y-1.5">
+                <div className="relative mt-5 space-y-1.5">
                   <h3 className="font-display text-2xl font-extrabold text-[var(--text-primary)]">
                     Badminton
                   </h3>
-                  <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                  <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                     {isId
-                      ? 'Sistem mabar, rotasi lapangan ganda/tunggal, dan leaderboard sedang kami siapkan.'
-                      : 'Social play rotation, doubles/singles brackets, and leaderboards are currently in planning.'}
+                      ? 'Skor Rally Point BWF 21 (Best of 3), Mabar 30, Rotasi Ganda, Tunggal & Sistem Gugur.'
+                      : 'BWF 21 (Best of 3) rally point, Mabar 30, rotating doubles, singles & knockout.'}
                   </p>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-[var(--border-warm)] pt-3.5 w-full">
-                  <span className="text-[11px] font-semibold text-[var(--text-muted)]">
-                    {isId ? 'Dalam Pengembangan' : 'In Planning'}
-                  </span>
-                  <span className="text-xs font-bold text-[var(--text-muted)]">
-                    {isId ? 'Belum Tersedia' : 'Disabled'}
+                <div className="relative mt-4 flex items-center justify-between border-t border-[var(--border-warm)] pt-3.5 w-full">
+                  <div className="flex items-center gap-3 text-[11px] font-semibold text-[var(--text-secondary)]">
+                    <span>
+                      {badmintonStats.total} {isId ? 'Turnamen' : 'Events'}
+                    </span>
+                    {badmintonStats.active > 0 && (
+                      <span className="inline-flex items-center gap-1 text-[var(--primary)]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)] animate-pulse" />
+                        {badmintonStats.active} {isId ? 'Aktif' : 'Live'}
+                      </span>
+                    )}
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[var(--primary)] group-hover:translate-x-0.5 transition">
+                    {isId ? 'Masuk' : 'Open'}
+                    <ArrowRight className="h-3.5 w-3.5" />
                   </span>
                 </div>
-              </button>
+              </Link>
             </div>
           </section>
 
@@ -366,20 +380,20 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] p-5 sm:p-6 space-y-3 opacity-75">
+            <div className="rounded-3xl border-2 border-[var(--primary)]/50 bg-[var(--bg-surface)] p-5 sm:p-6 space-y-3 shadow-md">
               <div className="flex items-center justify-between">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--bg-elevated)] text-[var(--text-muted)]">
-                  <Clock className="h-5 w-5" />
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--cta-bg)] text-[var(--cta-fg)]">
+                  <Zap className="h-5 w-5" />
                 </div>
-                <span className="rounded-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-secondary)]">
-                  {isId ? 'Segera Hadir' : 'Coming Soon'}
+                <span className="rounded-full bg-[var(--primary-soft)] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[var(--primary)]">
+                  {isId ? 'Aktif Sekarang' : 'Live Now'}
                 </span>
               </div>
               <h3 className="font-display text-xl font-extrabold">Badminton</h3>
-              <p className="text-xs sm:text-sm text-[var(--text-muted)]">
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
                 {isId
-                  ? 'Segera hadir untuk rotasi mabar ganda/tunggal dan manajemen turnamen bulutangkis.'
-                  : 'Coming soon for doubles/singles social play rotations and badminton tournament management.'}
+                  ? 'BWF 21 (Best of 3), Mabar 30, Rotasi Ganda, Tunggal & Sistem Gugur dengan skor rally point.'
+                  : 'BWF 21 (Best of 3), Mabar 30, Rotating Doubles, Singles & Knockout with rally point scoring.'}
               </p>
             </div>
           </div>

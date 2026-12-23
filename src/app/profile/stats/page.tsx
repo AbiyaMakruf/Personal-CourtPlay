@@ -3,18 +3,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
-  BarChart3,
   Building2,
-  Calendar,
   Check,
   ChevronDown,
-  Clock,
   Copy,
-  Eye,
   HeartHandshake,
   Link2,
   MapPin,
-  Smartphone,
   Sparkles,
   Trash2,
   TrendingDown,
@@ -34,7 +29,8 @@ import {
   PlayerAliasMap,
 } from '@/lib/playerAnalytics';
 
-type Tab = 'site' | 'players' | 'courts';
+type Tab = 'players' | 'courts';
+type SportFilter = 'padel' | 'badminton';
 
 const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAYS_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
@@ -142,30 +138,13 @@ function Accordion({
   );
 }
 
-interface VisitStats {
-  configured: boolean;
-  error?: string;
-  totals?: {
-    views: number;
-    uniq: number;
-    uniq_1d: number;
-    uniq_7d: number;
-    uniq_30d: number;
-    views_1d: number;
-    new_visitors: number;
-    since: string | null;
-  };
-  daily?: { d: string; views: number; uniq: number }[];
-  pages?: { path: string; views: number }[];
-  devices?: { device: string; uniq: number }[];
-  returning?: number;
-}
-
 export default function StatsPage() {
   const { tournaments, settings, haptic } = useApp();
   const isId = settings.language === 'id';
   const DAYS = isId ? DAYS_ID : DAYS_EN;
-  const [tab, setTab] = useState<Tab>('site');
+  const [tab, setTab] = useState<Tab>('players');
+  const [sportFilter, setSportFilter] = useState<SportFilter>('padel');
+  const [sportAutoSelected, setSportAutoSelected] = useState(false);
   const [query, setQuery] = useState('');
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [aliases, setAliases] = useState<PlayerAliasMap>({});
@@ -173,6 +152,29 @@ export default function StatsPage() {
   const [aliasCanonical, setAliasCanonical] = useState('');
   const [aliasSaving, setAliasSaving] = useState(false);
   const [copiedMissYou, setCopiedMissYou] = useState(false);
+
+  const padelCount = useMemo(
+    () => tournaments.filter((t) => (t.sport || 'padel') === 'padel').length,
+    [tournaments]
+  );
+  const badmintonCount = useMemo(
+    () => tournaments.filter((t) => t.sport === 'badminton').length,
+    [tournaments]
+  );
+
+  useEffect(() => {
+    if (!sportAutoSelected && tournaments.length > 0) {
+      if (padelCount === 0 && badmintonCount >= 1) {
+        setSportFilter('badminton');
+      }
+      setSportAutoSelected(true);
+    }
+  }, [sportAutoSelected, tournaments.length, padelCount, badmintonCount]);
+
+  const sportTournaments = useMemo(
+    () => tournaments.filter((t) => (t.sport || 'padel') === sportFilter),
+    [tournaments, sportFilter]
+  );
 
   const loadAliases = React.useCallback(() => {
     try {
@@ -204,8 +206,8 @@ export default function StatsPage() {
   }, [loadAliases]);
 
   const stats = useMemo(
-    () => computeFullPlayerAnalytics(tournaments, aliases),
-    [tournaments, aliases]
+    () => computeFullPlayerAnalytics(sportTournaments, aliases),
+    [sportTournaments, aliases]
   );
 
   const duplicateSuggestions = useMemo(
@@ -286,31 +288,11 @@ export default function StatsPage() {
     }
   };
 
-  const [visits, setVisits] = useState<VisitStats | null>(null);
-  useEffect(() => {
-    fetch('/api/visit', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then(setVisits)
-      .catch(() => setVisits({ configured: true, error: 'failed' }));
-  }, []);
-
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'site', label: isId ? 'Website' : 'Website' },
     { id: 'players', label: isId ? 'Pemain' : 'Players' },
     { id: 'courts', label: isId ? 'Lapangan' : 'Courts' },
   ];
 
-  const hourItems = stats.hours
-    .map((v, h) => ({ label: fmtHour(h), value: v }))
-    .filter((x) => x.value > 0);
-  const monthItems = Object.entries(stats.months)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .slice(-8)
-    .map(([k, v]) => ({ label: k, value: v }));
-  const formatItems = Object.entries(stats.formats)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 8)
-    .map(([k, v]) => ({ label: k.replace(/_/g, ' '), value: v }));
   const courtItems = Object.entries(stats.courts)
     .sort((a, b) => b[1].matches - a[1].matches)
     .slice(0, 12)
@@ -331,12 +313,39 @@ export default function StatsPage() {
     .sort((a, b) => b.wins / b.matches - a.wins / a.matches || b.matches - a.matches)
     .slice(0, 5);
 
-  const empty = tournaments.length === 0;
+  const empty = sportTournaments.length === 0;
 
   return (
     <AppShell title={isId ? 'Statistik' : 'Statistics'} showBack>
       <div className="space-y-4 pb-8">
-        <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-[var(--bg-elevated)] p-1">
+        {/* Sport Filter Segmented Control */}
+        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-1">
+          {(['padel', 'badminton'] as SportFilter[]).map((sport) => {
+            const count = sport === 'padel' ? padelCount : badmintonCount;
+            const active = sportFilter === sport;
+            return (
+              <button
+                key={sport}
+                type="button"
+                onClick={() => {
+                  haptic();
+                  setSportFilter(sport);
+                  setSportAutoSelected(true);
+                  setOpenKey(null);
+                }}
+                className={`rounded-xl py-2 text-xs font-extrabold transition ${
+                  active
+                    ? 'bg-[var(--primary)] text-[var(--primary-fg)] shadow-xs'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {sport === 'padel' ? 'Padel' : 'Badminton'} ({count})
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[var(--bg-elevated)] p-1">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -353,144 +362,12 @@ export default function StatsPage() {
           ))}
         </div>
 
-        {empty && tab !== 'site' && (
+        {empty && (
           <p className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 text-center text-xs text-[var(--text-secondary)]">
             {isId
-              ? 'Belum ada data turnamen untuk dianalisis.'
-              : 'No tournament data to analyse yet.'}
+              ? `Belum ada data turnamen ${sportFilter === 'padel' ? 'Padel' : 'Badminton'} untuk dianalisis.`
+              : `No ${sportFilter === 'padel' ? 'Padel' : 'Badminton'} tournament data to analyse yet.`}
           </p>
-        )}
-
-        {tab === 'site' && (
-          <>
-            <Accordion
-              title={isId ? 'Pengunjung (Visitors)' : 'Visitors'}
-              icon={Eye}
-              defaultOpen
-            >
-              {!visits ? (
-                <p className="text-xs text-[var(--text-muted)]">
-                  {isId ? 'Memuat...' : 'Loading...'}
-                </p>
-              ) : !visits.configured || visits.error || !visits.totals ? (
-                <p className="text-xs text-[var(--text-muted)]">
-                  {isId
-                    ? 'Data pengunjung belum tersedia (database belum terhubung).'
-                    : 'Visitor data unavailable (database not connected).'}
-                </p>
-              ) : (
-                <>
-                  <div className="grid grid-cols-2 gap-2">
-                    {[
-                      { l: isId ? 'Pengunjung Unik' : 'Unique Visitors', v: visits.totals.uniq },
-                      { l: isId ? 'Total Page Views' : 'Total Page Views', v: visits.totals.views },
-                      { l: isId ? 'Unik 24 Jam' : 'Unique (24h)', v: visits.totals.uniq_1d },
-                      { l: isId ? 'Unik 7 Hari' : 'Unique (7d)', v: visits.totals.uniq_7d },
-                      { l: isId ? 'Unik 30 Hari' : 'Unique (30d)', v: visits.totals.uniq_30d },
-                      { l: isId ? 'Views 24 Jam' : 'Views (24h)', v: visits.totals.views_1d },
-                      { l: isId ? 'Pengunjung Baru' : 'New Visitors', v: visits.totals.new_visitors },
-                      { l: isId ? 'Pengunjung Kembali' : 'Returning Visitors', v: visits.returning ?? 0 },
-                    ].map((c) => (
-                      <div
-                        key={c.l}
-                        className="rounded-2xl bg-[var(--bg-surface-soft)] p-2.5 text-center"
-                      >
-                        <p className="font-display text-lg font-extrabold text-[var(--primary)]">
-                          {c.v}
-                        </p>
-                        <p className="text-[10px] text-[var(--text-muted)]">{c.l}</p>
-                      </div>
-                    ))}
-                  </div>
-                  {visits.totals.since && (
-                    <p className="text-[10px] text-[var(--text-muted)]">
-                      {isId ? 'Dihitung sejak' : 'Tracking since'}{' '}
-                      {new Date(visits.totals.since).toLocaleDateString(isId ? 'id-ID' : 'en-US')}
-                    </p>
-                  )}
-                </>
-              )}
-            </Accordion>
-
-            {visits?.totals && (
-              <>
-                <Accordion
-                  title={isId ? 'Pengunjung 14 Hari Terakhir' : 'Visitors – Last 14 Days'}
-                  icon={BarChart3}
-                >
-                  <Bars
-                    items={(visits.daily || []).map((x) => ({ label: x.d, value: x.uniq }))}
-                  />
-                  <p className="text-[10px] text-[var(--text-muted)]">
-                    {isId ? 'Jumlah pengunjung unik per hari.' : 'Unique visitors per day.'}
-                  </p>
-                </Accordion>
-                <Accordion title={isId ? 'Halaman Terpopuler' : 'Top Pages'} icon={Eye}>
-                  <Bars
-                    items={(visits.pages || []).map((x) => ({ label: x.path, value: x.views }))}
-                  />
-                </Accordion>
-                <Accordion title={isId ? 'Perangkat' : 'Devices'} icon={Smartphone}>
-                  <Bars
-                    items={(visits.devices || []).map((x) => ({
-                      label:
-                        x.device === 'mobile'
-                          ? isId
-                            ? 'HP'
-                            : 'Mobile'
-                          : isId
-                          ? 'Laptop/PC'
-                          : 'Desktop',
-                      value: x.uniq,
-                    }))}
-                  />
-                </Accordion>
-              </>
-            )}
-
-            {!empty && (
-              <>
-                <Accordion title={isId ? 'Ringkasan Turnamen' : 'Tournament Overview'} icon={Trophy}>
-                  <div className="grid grid-cols-2 gap-2">
-                    {[
-                      { label: isId ? 'Turnamen' : 'Tournaments', value: tournaments.length },
-                      { label: isId ? 'Pemain Unik' : 'Unique Players', value: stats.players.length },
-                      { label: isId ? 'Match Selesai' : 'Matches Played', value: stats.totalMatches },
-                      {
-                        label: isId ? 'Rata-rata Pemain' : 'Avg Players',
-                        value: stats.avgPlayers.toFixed(1),
-                      },
-                    ].map((c) => (
-                      <div
-                        key={c.label}
-                        className="rounded-2xl bg-[var(--bg-surface-soft)] p-2.5 text-center"
-                      >
-                        <p className="font-display text-lg font-extrabold text-[var(--primary)]">
-                          {c.value}
-                        </p>
-                        <p className="text-[10px] text-[var(--text-muted)]">{c.label}</p>
-                      </div>
-                    ))}
-                  </div>
-                </Accordion>
-                <Accordion title={isId ? 'Hari Paling Ramai' : 'Busiest Days'} icon={Calendar}>
-                  <Bars items={stats.days.map((v, i) => ({ label: DAYS[i], value: v }))} />
-                </Accordion>
-                <Accordion title={isId ? 'Jam Mulai Sesi' : 'Session Start Hours'} icon={Clock}>
-                  <Bars items={hourItems} />
-                </Accordion>
-                <Accordion
-                  title={isId ? 'Turnamen per Bulan' : 'Tournaments per Month'}
-                  icon={BarChart3}
-                >
-                  <Bars items={monthItems} />
-                </Accordion>
-                <Accordion title={isId ? 'Format Terpopuler' : 'Popular Formats'} icon={Trophy}>
-                  <Bars items={formatItems} />
-                </Accordion>
-              </>
-            )}
-          </>
         )}
 
         {!empty && tab === 'players' && (

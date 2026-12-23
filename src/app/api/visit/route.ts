@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import { ensureSchema, getSqlClient, isDbConfigured } from '@/lib/db';
 
 const BOT_UA_REGEX =
@@ -46,6 +47,13 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET() {
+  const auth = await requireAdmin();
+  if (!auth.user) {
+    return NextResponse.json(
+      { error: auth.status === 401 ? 'Unauthorized' : 'Forbidden' },
+      { status: auth.status }
+    );
+  }
   if (!isDbConfigured()) return NextResponse.json({ configured: false });
   try {
     await ensureSchema();

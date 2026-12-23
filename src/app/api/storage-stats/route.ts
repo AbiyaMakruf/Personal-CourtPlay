@@ -1,15 +1,23 @@
 import { NextResponse } from 'next/server';
 import { list } from '@vercel/blob';
-import { getCurrentUser } from '@/lib/auth';
-import { ensureSchema, getSqlClient, isDbConfigured } from '@/lib/db';
+import { requireAdmin } from '@/lib/auth';
+import {
+  ensureSchema,
+  getSqlClient,
+  isDbConfigured,
+  listAllWarmCacheTournaments,
+} from '@/lib/db';
 
 const BLOB_LIMIT_BYTES = 1024 * 1024 * 1024; // 1 GB (Vercel Blob Hobby quota)
 const DB_LIMIT_BYTES = 512 * 1024 * 1024; // 512 MB (Neon Free tier quota)
 
 export async function GET() {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const auth = await requireAdmin();
+  if (!auth.user) {
+    return NextResponse.json(
+      { error: auth.status === 401 ? 'Unauthorized' : 'Forbidden' },
+      { status: auth.status }
+    );
   }
 
   const blobConfigured = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
@@ -39,6 +47,8 @@ export async function GET() {
 
   let dbUsedBytes = 0;
   let dbTournamentCount = 0;
+  let padelCount = 0;
+  let badmintonCount = 0;
   let dbError: string | undefined;
 
   if (dbConfigured) {
@@ -46,10 +56,15 @@ export async function GET() {
       await ensureSchema();
       const sql = getSqlClient();
       const [tCountRow] = await sql`
-        SELECT COUNT(*)::int AS cnt FROM tournaments
-        WHERE user_id = ${user.id}
+        SELECT
+          COUNT(*)::int AS cnt,
+          COUNT(*) FILTER (WHERE COALESCE(sport, 'padel') = 'padel')::int AS padel_cnt,
+          COUNT(*) FILTER (WHERE COALESCE(sport, 'padel') = 'badminton')::int AS badminton_cnt
+        FROM tournaments
       `;
       dbTournamentCount = Number(tCountRow?.cnt || 0);
+      padelCount = Number(tCountRow?.padel_cnt || 0);
+      badmintonCount = Number(tCountRow?.badminton_cnt || 0);
 
       try {
         const [sizeRow] = await sql`SELECT pg_database_size(current_database())::bigint AS bytes`;
@@ -68,6 +83,11 @@ export async function GET() {
       console.error('Storage stats db error:', err);
       dbError = 'Failed to read database usage';
     }
+  } else {
+    const warm = listAllWarmCacheTournaments();
+    dbTournamentCount = warm.length;
+    padelCount = warm.filter((t) => (t.sport || 'padel') === 'padel').length;
+    badmintonCount = warm.filter((t) => t.sport === 'badminton').length;
   }
 
   return NextResponse.json(
@@ -84,6 +104,8 @@ export async function GET() {
         usedBytes: dbUsedBytes,
         limitBytes: DB_LIMIT_BYTES,
         tournamentCount: dbTournamentCount,
+        padelCount,
+        badmintonCount,
         ...(dbError ? { error: dbError } : {}),
       },
     },

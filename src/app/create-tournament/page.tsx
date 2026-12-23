@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { Suspense, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   AlertTriangle,
   ChevronDown,
@@ -16,6 +16,7 @@ import {
   Trash2,
   UserPlus,
   X,
+  Zap,
 } from 'lucide-react';
 import AppShell from '@/components/AppShell';
 import SelectField from '@/components/SelectField';
@@ -47,12 +48,80 @@ import {
   uid,
 } from '@/lib/matchmaker';
 
-export default function CreateTournamentPage() {
+type BadmintonPresetId = 'bwf_bo3' | 'bwf_single_21' | 'bwf_single_30' | 'bwf_single_15';
+
+const BADMINTON_PRESETS: {
+  id: BadmintonPresetId;
+  labelEn: string;
+  labelId: string;
+  descEn: string;
+  descId: string;
+  scoringType: ScoringType;
+  targetPoints: number;
+  defaultDeuce: boolean;
+  maxCap: number;
+  bestOf: 1 | 3;
+}[] = [
+  {
+    id: 'bwf_bo3',
+    labelEn: 'BWF 21 (Best of 3 Games)',
+    labelId: 'BWF 21 (Best of 3 Game)',
+    descEn: 'Official BWF standard. First to 21, 2-pt deuce, cap 30, 11-pt interval.',
+    descId: 'Standar resmi BWF. Target 21 poin, deuce selisih 2, cap 30, interval 11.',
+    scoringType: 'games_sets',
+    targetPoints: 21,
+    defaultDeuce: true,
+    maxCap: 30,
+    bestOf: 3,
+  },
+  {
+    id: 'bwf_single_21',
+    labelEn: 'Single Game 21',
+    labelId: 'Single Game 21 Poin',
+    descEn: '1 game to 21 rally points. Deuce (cap 30) optional.',
+    descId: '1 game sampai 21 poin rally. Opsi deuce (cap 30) bisa diatur.',
+    scoringType: 'points',
+    targetPoints: 21,
+    defaultDeuce: true,
+    maxCap: 30,
+    bestOf: 1,
+  },
+  {
+    id: 'bwf_single_30',
+    labelEn: 'Mabar 30 Poin',
+    labelId: 'Mabar 30 Poin',
+    descEn: 'Popular Indonesian club format. 1 game straight to 30, no deuce.',
+    descId: 'Format favorit mabar Indonesia. 1 game langsung ke 30 tanpa deuce.',
+    scoringType: 'points',
+    targetPoints: 30,
+    defaultDeuce: false,
+    maxCap: 30,
+    bestOf: 1,
+  },
+  {
+    id: 'bwf_single_15',
+    labelEn: 'Quick 15 Poin',
+    labelId: 'Quick 15 Poin',
+    descEn: 'Fast rotation game to 15 rally points.',
+    descId: 'Game cepat untuk rotasi padat, target 15 poin rally.',
+    scoringType: 'points',
+    targetPoints: 15,
+    defaultDeuce: false,
+    maxCap: 21,
+    bestOf: 1,
+  },
+];
+
+function CreateTournamentForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { addTournament, profile, haptic, settings } = useApp();
   const isId = settings.language === 'id';
+  const isBadminton = searchParams.get('sport') === 'badminton';
 
-  const [name, setName] = useState('CourtPlay Session');
+  const [name, setName] = useState(
+    isBadminton ? 'Badminton Mabar Session' : 'CourtPlay Session'
+  );
   const [format, setFormat] = useState<TournamentFormatId>('americano');
   const [date, setDate] = useState(() => {
     const d = new Date();
@@ -61,7 +130,11 @@ export default function CreateTournamentPage() {
   });
   const [location, setLocation] = useState('');
   const [courtCount, setCourtCount] = useState(2);
-  const [scoringType, setScoringType] = useState<ScoringType>('points');
+  const [badmintonPreset, setBadmintonPreset] = useState<BadmintonPresetId>('bwf_bo3');
+  const [badmintonDeuce21, setBadmintonDeuce21] = useState<boolean>(true);
+  const [scoringType, setScoringType] = useState<ScoringType>(
+    isBadminton ? 'games_sets' : 'points'
+  );
   const [pointsPerMatch, setPointsPerMatch] = useState<number | 'unlimited'>(21);
   const [normalScoringRule, setNormalScoringRule] = useState<NormalScoringRule>({
     mode: 'first_to',
@@ -134,7 +207,9 @@ export default function CreateTournamentPage() {
 
   // Advanced Settings Accordion
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [sortLeaderboardBy, setSortLeaderboardBy] = useState<SortLeaderboardBy>('points');
+  const [sortLeaderboardBy, setSortLeaderboardBy] = useState<SortLeaderboardBy>(
+    isBadminton ? 'wins' : 'points'
+  );
   const [tiebreakingRule, setTiebreakingRule] = useState<TiebreakingRule>('allow_tied');
   const [initialPlayerOrder, setInitialPlayerOrder] =
     useState<InitialPlayerOrder>('randomize');
@@ -329,26 +404,51 @@ export default function CreateTournamentPage() {
           }))
         : participants;
 
+    const activeBadmPreset = BADMINTON_PRESETS.find((p) => p.id === badmintonPreset) || BADMINTON_PRESETS[0];
+    const effectiveScoringType: ScoringType = isBadminton
+      ? activeBadmPreset.scoringType
+      : scoringType;
+    const effectivePointsPerMatch: number | 'unlimited' = isBadminton
+      ? activeBadmPreset.targetPoints
+      : pointsPerMatch;
+    const effectiveSetsPerMatch = isBadminton
+      ? activeBadmPreset.bestOf
+      : setsPerMatch;
+
     const draftTournament: Tournament = {
       id: generateShortCode(6),
       adminKey: generateShortCode(6),
       name: name.trim(),
-      sport: 'padel',
+      sport: isBadminton ? 'badminton' : 'padel',
       format,
       date: isoDate,
       location: location.trim() || undefined,
       status: 'active',
-      scoringType,
+      scoringType: effectiveScoringType,
       courts,
       clubNames: formatDef.isClub ? clubNames : undefined,
       groups: format === 'group_stage' ? groups : undefined,
       participants: normalizedParticipants,
       rounds: [],
       settings: {
-        pointsPerMatch,
+        pointsPerMatch: effectivePointsPerMatch,
         normalScoringRule,
         matchResultPoints,
-        setsPerMatch,
+        setsPerMatch: effectiveSetsPerMatch,
+        ...(isBadminton
+          ? {
+              badmintonScoring: {
+                preset: activeBadmPreset.id,
+                targetPoints: activeBadmPreset.targetPoints,
+                deuce:
+                  activeBadmPreset.id === 'bwf_single_21'
+                    ? badmintonDeuce21
+                    : activeBadmPreset.defaultDeuce,
+                maxCap: activeBadmPreset.maxCap,
+                bestOf: activeBadmPreset.bestOf,
+              },
+            }
+          : {}),
         mixGroupDisplay,
         mexicanoPairing,
         americanoRoundsMode,
@@ -406,11 +506,38 @@ export default function CreateTournamentPage() {
 
   return (
     <AppShell
-      title={isId ? 'Buat Turnamen' : 'Create Tournament'}
+      title={
+        isBadminton
+          ? isId
+            ? 'Buat Turnamen Badminton'
+            : 'Create Badminton Event'
+          : isId
+          ? 'Buat Turnamen'
+          : 'Create Tournament'
+      }
       showBack
       hideBottomNav
     >
       <form onSubmit={handleCreate} className="space-y-5 pb-10">
+        {isBadminton && (
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--primary)]/35 bg-[var(--primary-soft)]/50 px-3.5 py-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[var(--cta-bg)] text-[var(--cta-fg)]">
+                <Zap className="h-3.5 w-3.5" />
+              </span>
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--primary)] truncate">
+                {isId ? 'Mode Badminton · Rally Point' : 'Badminton Mode · Rally Point'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => router.push('/badminton')}
+              className="shrink-0 rounded-full border border-[var(--border-warm)] bg-[var(--bg-surface)] px-2.5 py-1 text-[10px] font-bold text-[var(--text-secondary)]"
+            >
+              {isId ? 'Kembali' : 'Back'}
+            </button>
+          </div>
+        )}
         {/* Basic Info Card */}
         <section className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-4 sm:p-5 space-y-4 shadow-xs">
           <div>
@@ -447,18 +574,27 @@ export default function CreateTournamentPage() {
 
           <div>
             <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              {isId ? 'Format Pertandingan (19 Format)' : 'Match Type (All 19 Formats)'}
+              {isBadminton
+                ? isId
+                  ? 'Format Pertandingan Badminton (8 Format)'
+                  : 'Badminton Match Format (8 Formats)'
+                : isId
+                ? 'Format Pertandingan (19 Format)'
+                : 'Match Type (All 19 Formats)'}
             </label>
             <MatchTypePicker
+              sport={isBadminton ? 'badminton' : 'padel'}
               value={format}
               onChange={(val) => {
                 haptic();
                 requestFormatChange(val);
               }}
             />
-            <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
-              {isId ? formatDef.shortDescId : formatDef.shortDesc}
-            </p>
+            {!isBadminton && (
+              <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
+                {isId ? formatDef.shortDescId : formatDef.shortDesc}
+              </p>
+            )}
           </div>
 
           <div className="min-w-0">
@@ -475,7 +611,13 @@ export default function CreateTournamentPage() {
 
           <div className="min-w-0">
             <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              {isId ? 'Lokasi Tempat Padel' : 'Padel Venue / Location'}
+              {isBadminton
+                ? isId
+                  ? 'Lokasi GOR / Lapangan Badminton'
+                  : 'Badminton Hall / Location'
+                : isId
+                ? 'Lokasi Tempat Padel'
+                : 'Padel Venue / Location'}
             </label>
             <div className="relative mt-1.5">
               <MapPin className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--primary)]" />
@@ -483,7 +625,15 @@ export default function CreateTournamentPage() {
                 type="text"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                placeholder={isId ? 'mis. Deruzzi Padel Club, Bandung' : 'e.g. Deruzzi Padel Club, Bandung'}
+                placeholder={
+                  isBadminton
+                    ? isId
+                      ? 'mis. GOR Siliwangi, Bandung'
+                      : 'e.g. GOR Siliwangi, Bandung'
+                    : isId
+                    ? 'mis. Deruzzi Padel Club, Bandung'
+                    : 'e.g. Deruzzi Padel Club, Bandung'
+                }
                 className="w-full min-w-0 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] pl-10 pr-3.5 py-3 text-sm font-medium outline-none focus:border-[var(--primary)]"
               />
             </div>
@@ -537,32 +687,105 @@ export default function CreateTournamentPage() {
 
         {/* Scoring Configuration */}
         <section className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-4 sm:p-5 space-y-4 shadow-xs">
-          <div>
-            <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              {isId ? 'Tipe Skor' : 'Scoring Type'}
-            </label>
-            <SelectField
-              wrapperClassName="mt-1.5"
-              value={scoringType}
-              onChange={(e) => {
-                haptic();
-                setScoringType(e.target.value as ScoringType);
-              }}
-              className="w-full min-w-0 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-3.5 py-3 text-sm font-bold outline-none"
-            >
-              <option value="points">
-                {isId ? 'Skor Poin (16, 21, 24, 32 poin)' : 'Point Scoring (16, 21, 24, 32 pts)'}
-              </option>
-              <option value="normal">
-                {isId ? 'Skor Normal (15, 30, 40)' : 'Normal Scoring (15, 30, 40)'}
-              </option>
-              <option value="games_sets">
-                {isId ? 'Game & Set (Lanjutan)' : 'Games & Sets (Advanced)'}
-              </option>
-            </SelectField>
-          </div>
+          {isBadminton ? (
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  {isId ? 'Preset Skor Rally Point Badminton' : 'Badminton Rally Point Preset'}
+                </label>
+                <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                  {isId
+                    ? 'Setiap reli menghasilkan 1 poin (independen, bukan total tetap).'
+                    : 'Every rally awards 1 point (independent scores, no fixed sum).'}
+                </p>
+              </div>
 
-          {scoringType === 'points' && (
+              <div className="grid grid-cols-1 gap-2.5">
+                {BADMINTON_PRESETS.map((preset) => {
+                  const active = badmintonPreset === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => {
+                        haptic();
+                        setBadmintonPreset(preset.id);
+                        setScoringType(preset.scoringType);
+                        setPointsPerMatch(preset.targetPoints);
+                        setSetsPerMatch(preset.bestOf);
+                      }}
+                      className={`w-full rounded-2xl border p-3.5 text-left transition ${
+                        active
+                          ? 'border-[var(--primary)] bg-[var(--primary-soft)]/55 ring-1 ring-[var(--primary)]'
+                          : 'border-[var(--border-warm)] bg-[var(--bg-surface-soft)] hover:border-[var(--primary)]/50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-extrabold text-[var(--primary)]">
+                          {isId ? preset.labelId : preset.labelEn}
+                        </span>
+                        <span
+                          className={`h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ${
+                            active
+                              ? 'border-[var(--primary)] bg-[var(--primary)]'
+                              : 'border-[var(--border-strong)] bg-[var(--bg-surface)]'
+                          }`}
+                        >
+                          {active && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                        {isId ? preset.descId : preset.descEn}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {badmintonPreset === 'bwf_single_21' && (
+                <label className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-3.5 py-2.5 text-xs font-semibold cursor-pointer">
+                  <span>
+                    {isId
+                      ? 'Aktifkan Deuce 2 Poin (Cap 30)'
+                      : 'Enable 2-pt Deuce (Cap 30)'}
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={badmintonDeuce21}
+                    onChange={(e) => setBadmintonDeuce21(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--primary)]"
+                  />
+                </label>
+              )}
+            </div>
+          ) : (
+            <>
+              <div>
+                <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  {isId ? 'Tipe Skor' : 'Scoring Type'}
+                </label>
+                <SelectField
+                  wrapperClassName="mt-1.5"
+                  value={scoringType}
+                  onChange={(e) => {
+                    haptic();
+                    setScoringType(e.target.value as ScoringType);
+                  }}
+                  className="w-full min-w-0 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-3.5 py-3 text-sm font-bold outline-none"
+                >
+                  <option value="points">
+                    {isId ? 'Skor Poin (16, 21, 24, 32 poin)' : 'Point Scoring (16, 21, 24, 32 pts)'}
+                  </option>
+                  <option value="normal">
+                    {isId ? 'Skor Normal (15, 30, 40)' : 'Normal Scoring (15, 30, 40)'}
+                  </option>
+                  <option value="games_sets">
+                    {isId ? 'Game & Set (Lanjutan)' : 'Games & Sets (Advanced)'}
+                  </option>
+                </SelectField>
+              </div>
+
+          {!isBadminton && scoringType === 'points' && (
             <div>
               <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 {isId ? 'Poin per Match' : 'Points per Match'}
@@ -588,7 +811,7 @@ export default function CreateTournamentPage() {
             </div>
           )}
 
-          {scoringType === 'normal' && (
+          {!isBadminton && scoringType === 'normal' && (
             <div className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] p-3.5 space-y-3">
               <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 {isId ? 'Aturan Game (Skor Normal)' : 'Game Rule (Normal Scoring)'}
@@ -655,7 +878,7 @@ export default function CreateTournamentPage() {
             </div>
           )}
 
-          {scoringType === 'games_sets' && (
+          {!isBadminton && scoringType === 'games_sets' && (
             <div className="rounded-2xl border border-[var(--gold)]/60 bg-[var(--gold-soft)]/40 p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-extrabold text-[var(--primary)]">
@@ -702,6 +925,8 @@ export default function CreateTournamentPage() {
                 ))}
               </div>
             </div>
+          )}
+          </>
           )}
         </section>
 
@@ -2267,5 +2492,19 @@ export default function CreateTournamentPage() {
         </div>
       )}
     </AppShell>
+  );
+}
+
+export default function CreateTournamentPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-dvh flex items-center justify-center bg-[var(--bg-page)]">
+          <div className="h-10 w-10 rounded-full border-4 border-[var(--border-warm)] border-t-[var(--primary)] animate-spin" />
+        </div>
+      }
+    >
+      <CreateTournamentForm />
+    </Suspense>
   );
 }

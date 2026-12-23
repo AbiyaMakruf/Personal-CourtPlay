@@ -934,6 +934,24 @@ function TournamentDetailContent() {
                     )}
                   </div>
                 </div>
+
+                {tournament.sport === 'badminton' &&
+                  tournament.scoringType === 'games_sets' &&
+                  match.sets &&
+                  match.sets.length > 0 && (
+                    <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+                      {match.sets
+                        .filter((s) => s.teamA > 0 || s.teamB > 0)
+                        .map((s, sIdx) => (
+                          <span
+                            key={sIdx}
+                            className="rounded-full border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--text-secondary)]"
+                          >
+                            {s.teamA}-{s.teamB}
+                          </span>
+                        ))}
+                    </div>
+                  )}
               </div>
             );
           })}
@@ -1181,10 +1199,15 @@ function TournamentDetailContent() {
       {activeTab === 'rounds' && (
         <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-4 shadow-xs space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-3 py-1 text-xs font-bold text-[var(--primary-fg)]">
-              <Trophy className="h-3.5 w-3.5 text-[var(--gold)]" />
-              {formatDef.name}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="rounded-full border border-[var(--primary)]/35 bg-[var(--primary-soft)] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--primary)]">
+                {tournament.sport === 'badminton' ? 'BADMINTON' : 'PADEL'}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-3 py-1 text-xs font-bold text-[var(--primary-fg)]">
+                <Trophy className="h-3.5 w-3.5 text-[var(--gold)]" />
+                {formatDef.name}
+              </span>
+            </div>
             <span
               className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                 tournament.status === 'active'

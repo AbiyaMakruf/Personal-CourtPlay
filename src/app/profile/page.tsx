@@ -7,11 +7,8 @@ import {
   Camera,
   Check,
   ChevronRight,
-  Database,
-  HardDrive,
-  Image as ImageIcon,
   LogOut,
-  RefreshCw,
+  Shield,
   Sparkles,
   User,
 } from 'lucide-react';
@@ -19,60 +16,15 @@ import AppShell from '@/components/AppShell';
 import ProfileRecapShareModal from '@/components/ProfileRecapShareModal';
 import { useApp } from '@/context/AppContext';
 
-interface StorageStatsResponse {
-  blob: {
-    configured: boolean;
-    usedBytes: number;
-    limitBytes: number;
-    fileCount: number;
-    error?: string;
-  };
-  database: {
-    configured: boolean;
-    usedBytes: number;
-    limitBytes: number;
-    tournamentCount: number;
-    error?: string;
-  };
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes <= 0) return '0 B';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-}
-
 export default function ProfilePage() {
-  const { profile, updateProfile, tournaments, logout, settings, hydrated, haptic } = useApp();
+  const { user, profile, updateProfile, tournaments, logout, settings, hydrated, haptic } = useApp();
   const isId = settings.language === 'id';
 
   const [name, setName] = useState(profile.name);
   const [username, setUsername] = useState(profile.username);
   const [clubName, setClubName] = useState(profile.clubName);
   const [savedNotice, setSavedNotice] = useState(false);
-  const [storageStats, setStorageStats] = useState<StorageStatsResponse | null>(null);
-  const [storageLoading, setStorageLoading] = useState(true);
   const [showRecapModal, setShowRecapModal] = useState(false);
-
-  const loadStorageStats = () => {
-    setStorageLoading(true);
-    fetch('/api/storage-stats', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data) setStorageStats(data as StorageStatsResponse);
-      })
-      .catch(() => {})
-      .finally(() => setStorageLoading(false));
-  };
-
-  useEffect(() => {
-    loadStorageStats();
-    const handlePullRefresh = () => loadStorageStats();
-    window.addEventListener('courtplay:refresh', handlePullRefresh);
-    return () => window.removeEventListener('courtplay:refresh', handlePullRefresh);
-  }, []);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -81,6 +33,8 @@ export default function ProfilePage() {
     setClubName(profile.clubName);
   }, [hydrated, profile]);
 
+  const padelCount = tournaments.filter((t) => (t.sport || 'padel') === 'padel').length;
+  const badmintonCount = tournaments.filter((t) => t.sport === 'badminton').length;
   const totalMatches = tournaments.reduce(
     (sum, t) =>
       sum + t.rounds.reduce((rSum, r) => rSum + r.matches.filter((m) => m.finished).length, 0),
@@ -91,7 +45,15 @@ export default function ProfilePage() {
 
   const handleSaveProfile = () => {
     haptic();
-    updateProfile({ name, username, clubName });
+    const trimmedName = name.trim();
+    updateProfile({ name: trimmedName || name, username, clubName });
+    if (trimmedName) {
+      fetch('/api/auth/me', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: trimmedName }),
+      }).catch(() => {});
+    }
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 1800);
   };
@@ -116,27 +78,50 @@ export default function ProfilePage() {
               </div>
             </div>
             <span className="inline-flex items-center gap-1 rounded-full bg-[#A3CE14] px-3 py-1 text-xs font-extrabold text-[#0C0C0C] shrink-0">
-              CourtPlay
+              {user?.role === 'admin' ? 'Admin' : 'Organizer'}
             </span>
           </div>
 
           <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-black/35 p-3 text-center">
             <div>
-              <p className="font-display text-xl font-extrabold text-[#D7F462]">
-                {tournaments.length}
-              </p>
-              <p className="text-[11px] opacity-80">{isId ? 'Turnamen' : 'Tournaments'}</p>
+              <p className="font-display text-xl font-extrabold text-[#D7F462]">{padelCount}</p>
+              <p className="text-[11px] opacity-80">Padel</p>
+            </div>
+            <div>
+              <p className="font-display text-xl font-extrabold text-[#D7F462]">{badmintonCount}</p>
+              <p className="text-[11px] opacity-80">Badminton</p>
             </div>
             <div>
               <p className="font-display text-xl font-extrabold text-[#D7F462]">{totalMatches}</p>
               <p className="text-[11px] opacity-80">{isId ? 'Match Selesai' : 'Matches Played'}</p>
             </div>
-            <div>
-              <p className="font-display text-xl font-extrabold text-[#D7F462]">19</p>
-              <p className="text-[11px] opacity-80">Format</p>
-            </div>
           </div>
         </div>
+
+        {user?.role === 'admin' && (
+          <Link
+            href="/admin"
+            onClick={() => haptic()}
+            className="flex items-center justify-between gap-3 rounded-3xl border border-[var(--primary)]/50 bg-[var(--primary-soft)] p-4 shadow-xs"
+          >
+            <span className="flex items-center gap-3 min-w-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary)] text-[var(--primary-fg)]">
+                <Shield className="h-5 w-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-extrabold text-[var(--primary)]">
+                  {isId ? 'Dashboard Admin' : 'Admin Dashboard'}
+                </span>
+                <span className="block text-[11px] text-[var(--text-secondary)]">
+                  {isId
+                    ? 'Pengguna, analitik, turnamen & penyimpanan'
+                    : 'Users, analytics, tournaments & storage'}
+                </span>
+              </span>
+            </span>
+            <ChevronRight className="h-5 w-5 shrink-0 text-[var(--primary)]" />
+          </Link>
+        )}
 
         <Link
           href="/profile/stats"
@@ -152,7 +137,7 @@ export default function ProfilePage() {
                 {isId ? 'Statistik' : 'Statistics'}
               </span>
               <span className="block text-[11px] text-[var(--text-secondary)]">
-                {isId ? 'Website, pemain & lapangan' : 'Website, players & courts'}
+                {isId ? 'Pemain & lapangan' : 'Players & courts'}
               </span>
             </span>
           </span>
@@ -206,123 +191,6 @@ export default function ProfilePage() {
           </span>
           <ChevronRight className="h-5 w-5 shrink-0 text-[var(--text-muted)]" />
         </button>
-
-        {/* Storage Usage Card */}
-        <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 space-y-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 font-display text-base font-bold">
-              <HardDrive className="h-4.5 w-4.5 text-[var(--primary)]" />
-              {isId ? 'Kapasitas Penyimpanan' : 'Storage Usage'}
-            </h2>
-            <button
-              type="button"
-              onClick={() => {
-                haptic();
-                loadStorageStats();
-              }}
-              aria-label={isId ? 'Muat ulang penyimpanan' : 'Refresh storage usage'}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--primary)] transition"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${storageLoading ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
-
-          {storageLoading && !storageStats ? (
-            <div className="space-y-2.5 animate-pulse">
-              <div className="h-12 rounded-2xl bg-[var(--bg-surface-soft)]" />
-              <div className="h-12 rounded-2xl bg-[var(--bg-surface-soft)]" />
-            </div>
-          ) : storageStats ? (
-            <div className="space-y-3">
-              {/* Blob Storage */}
-              {(() => {
-                const { configured, usedBytes, limitBytes, fileCount, error } = storageStats.blob;
-                const pct = limitBytes > 0 ? Math.min(100, (usedBytes / limitBytes) * 100) : 0;
-                const barColor =
-                  pct >= 90
-                    ? 'bg-[var(--danger)]'
-                    : pct >= 70
-                    ? 'bg-[var(--warning)]'
-                    : 'bg-gradient-to-r from-[var(--primary)] to-[var(--gold)]';
-                return (
-                  <div className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] p-3 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="flex items-center gap-1.5 font-bold">
-                        <ImageIcon className="h-3.5 w-3.5 text-[var(--primary)]" />
-                        {isId ? 'Foto (Vercel Blob)' : 'Photos (Vercel Blob)'}
-                      </span>
-                      <span className="font-extrabold text-[var(--primary)]">
-                        {configured
-                          ? `${formatBytes(usedBytes)} / ${formatBytes(limitBytes)}`
-                          : isId
-                          ? 'Belum aktif'
-                          : 'Not configured'}
-                      </span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
-                      <div
-                        className={`h-full rounded-full transition-all duration-500 ${barColor}`}
-                        style={{ width: `${configured ? Math.max(pct > 0 ? 2 : 0, pct) : 0}%` }}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)]">
-                      <span>
-                        {error
-                          ? error
-                          : `${fileCount} ${isId ? 'foto tersimpan' : 'stored photos'}`}
-                      </span>
-                      {configured && <span className="font-bold">{pct.toFixed(1)}%</span>}
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {/* Database Storage */}
-              {(() => {
-                const { configured, usedBytes, limitBytes, tournamentCount, error } =
-                  storageStats.database;
-                const pct = limitBytes > 0 ? Math.min(100, (usedBytes / limitBytes) * 100) : 0;
-                const barColor =
-                  pct >= 90
-                    ? 'bg-[var(--danger)]'
-                    : pct >= 70
-                    ? 'bg-[var(--warning)]'
-                    : 'bg-gradient-to-r from-[var(--primary)] to-[var(--gold)]';
-                return (
-                  <div className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] p-3 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="flex items-center gap-1.5 font-bold">
-                        <Database className="h-3.5 w-3.5 text-[var(--primary)]" />
-                        {isId ? 'Database (Neon Postgres)' : 'Database (Neon Postgres)'}
-                      </span>
-                      <span className="font-extrabold text-[var(--primary)]">
-                        {configured
-                          ? `${formatBytes(usedBytes)} / ${formatBytes(limitBytes)}`
-                          : isId
-                          ? 'Lokal saja'
-                          : 'Local only'}
-                      </span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
-                      <div
-                        className={`h-full rounded-full transition-all duration-500 ${barColor}`}
-                        style={{ width: `${configured ? Math.max(pct > 0 ? 2 : 0, pct) : 0}%` }}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)]">
-                      <span>
-                        {error
-                          ? error
-                          : `${tournamentCount} ${isId ? 'turnamen di database' : 'tournaments in DB'}`}
-                      </span>
-                      {configured && <span className="font-bold">{pct.toFixed(1)}%</span>}
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
-          ) : null}
-        </div>
 
         {/* Profile Form */}
         <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 space-y-3">

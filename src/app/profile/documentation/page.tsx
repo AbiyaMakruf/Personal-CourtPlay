@@ -27,6 +27,7 @@ export default function ProfileDocumentationPage() {
   const isId = settings.language === 'id';
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [sportFilter, setSportFilter] = useState<'all' | 'padel' | 'badminton'>('all');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [collapsedIds, setCollapsedIds] = useState<Record<string, boolean>>({});
   const [lightboxTarget, setLightboxTarget] = useState<{
@@ -53,6 +54,10 @@ export default function ProfileDocumentationPage() {
     return tournaments
       .filter((t) => (t.photos?.length || 0) > 0)
       .filter((t) => {
+        if (sportFilter === 'all') return true;
+        return (t.sport || 'padel') === sportFilter;
+      })
+      .filter((t) => {
         if (!q) return true;
         return (
           t.name.toLowerCase().includes(q) ||
@@ -63,7 +68,7 @@ export default function ProfileDocumentationPage() {
         const diff = new Date(a.date).getTime() - new Date(b.date).getTime();
         return sortOrder === 'newest' ? -diff : diff;
       });
-  }, [tournaments, searchQuery, sortOrder]);
+  }, [tournaments, searchQuery, sortOrder, sportFilter]);
 
   const totalPhotosCount = useMemo(
     () => sessionsWithPhotos.reduce((sum, t) => sum + (t.photos?.length || 0), 0),
@@ -186,6 +191,33 @@ export default function ProfileDocumentationPage() {
             )}
           </div>
 
+          {/* Sport Filter Pill Bar */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {(
+              [
+                { id: 'all', label: isId ? 'Semua' : 'All' },
+                { id: 'padel', label: 'Padel' },
+                { id: 'badminton', label: 'Badminton' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  haptic();
+                  setSportFilter(opt.id);
+                }}
+                className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-extrabold transition ${
+                  sportFilter === opt.id
+                    ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
+                    : 'border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] text-[var(--text-secondary)]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
           <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
@@ -268,6 +300,15 @@ export default function ProfileDocumentationPage() {
                       <h2 className="font-display text-base font-bold text-[var(--text-primary)] truncate">
                         {t.name}
                       </h2>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                          t.sport === 'badminton'
+                            ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
+                            : 'bg-[var(--primary-soft)] text-[var(--primary)] border border-[var(--primary)]/30'
+                        }`}
+                      >
+                        {t.sport === 'badminton' ? 'BADMINTON' : 'PADEL'}
+                      </span>
                       <span className="rounded-full bg-[var(--gold-soft)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--primary)]">
                         {photos.length} {isId ? 'Foto' : 'Photos'}
                       </span>

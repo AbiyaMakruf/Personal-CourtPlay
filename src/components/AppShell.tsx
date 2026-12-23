@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowLeft, Home, Settings, Trophy, User } from 'lucide-react';
+import { ArrowLeft, Home, Settings, Shield, User } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import SettingsModal from './SettingsModal';
 import PullToRefresh from './PullToRefresh';
@@ -27,7 +27,7 @@ export default function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { isAuthenticated, hydrated, setOpenSettings, settings, haptic, refreshTournaments } =
+  const { user, isAuthenticated, hydrated, setOpenSettings, settings, haptic, refreshTournaments } =
     useApp();
 
   const isId = settings.language === 'id';
@@ -57,13 +57,12 @@ export default function AppShell({
       href: '/',
       label: isId ? 'Beranda' : 'Home',
       icon: Home,
-      active: pathname === '/',
-    },
-    {
-      href: '/padel',
-      label: 'Padel',
-      icon: Trophy,
-      active: pathname.startsWith('/padel') || pathname.startsWith('/tournament') || pathname.startsWith('/create-tournament'),
+      active:
+        pathname === '/' ||
+        pathname.startsWith('/padel') ||
+        pathname.startsWith('/badminton') ||
+        pathname.startsWith('/tournament') ||
+        pathname.startsWith('/create-tournament'),
     },
     {
       href: '/profile',
@@ -71,6 +70,16 @@ export default function AppShell({
       icon: User,
       active: pathname.startsWith('/profile'),
     },
+    ...(user?.role === 'admin'
+      ? [
+          {
+            href: '/admin',
+            label: 'Admin',
+            icon: Shield,
+            active: pathname.startsWith('/admin'),
+          },
+        ]
+      : []),
   ];
 
   return (

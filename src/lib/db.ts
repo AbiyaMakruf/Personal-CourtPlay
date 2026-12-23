@@ -45,6 +45,33 @@ export function listWarmCacheTournaments(userId: string): Tournament[] {
     .sort((a, b) => Date.parse(b.updatedAt || '') - Date.parse(a.updatedAt || ''));
 }
 
+/** List all tournament snapshots across all users in warm server memory (admin use). */
+export function listAllWarmCacheTournaments(): Tournament[] {
+  return Array.from(getWarmCache().values()).sort(
+    (a, b) => Date.parse(b.updatedAt || '') - Date.parse(a.updatedAt || '')
+  );
+}
+
+/** Delete any tournament snapshot from warm server memory regardless of owner (admin use). */
+export function adminDeleteWarmCacheTournament(id: string): Tournament | null {
+  const cache = getWarmCache();
+  const existing = cache.get(id) || null;
+  if (!existing) return null;
+  cache.delete(id);
+  return existing;
+}
+
+/** Delete all tournament snapshots owned by userId from warm server memory (admin user deletion). */
+export function deleteWarmCacheTournamentsByOwner(userId: string): void {
+  const cache = getWarmCache();
+  for (const [id, t] of cache.entries()) {
+    if (t.ownerId === userId) {
+      cache.delete(id);
+    }
+  }
+  getWarmDeletedCache().delete(userId);
+}
+
 /** List deleted tournament IDs for userId in warm server memory. */
 export function listWarmCacheDeletedIds(userId: string): string[] {
   const set = getWarmDeletedCache().get(userId);
@@ -129,6 +156,8 @@ export async function ensureSchema(): Promise<void> {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user'`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE`;
     await sql`
       CREATE TABLE IF NOT EXISTS sessions (
         id TEXT PRIMARY KEY,

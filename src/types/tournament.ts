@@ -37,6 +37,12 @@ export type KnockoutMode = 'single' | 'double';
 
 export type AttendanceStatus = 'active' | 'inactive' | 'late' | 'left';
 
+export type BadmintonScoringPreset =
+  | 'bwf_bo3'
+  | 'bwf_single_21'
+  | 'bwf_single_30'
+  | 'bwf_single_15';
+
 export interface NormalScoringRule {
   mode: 'first_to' | 'total_of';
   target: number;
@@ -396,6 +402,13 @@ export interface TournamentAdmin {
 export interface TournamentSettings {
   pointsPerMatch: number | 'unlimited';
   normalScoringRule?: NormalScoringRule;
+  badmintonScoring?: {
+    preset: BadmintonScoringPreset;
+    targetPoints: number;
+    deuce: boolean;
+    maxCap: number;
+    bestOf: 1 | 3;
+  };
   // Games & Sets settings
   matchResultPoints: {
     win: number;
@@ -457,6 +470,8 @@ export interface AuthUser {
   id: string;
   name: string;
   email: string;
+  role: 'user' | 'admin';
+  isActive?: boolean;
 }
 
 export interface LeaderboardEntry {
