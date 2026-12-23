@@ -4,7 +4,10 @@
 - **Last Device:** Windows
 - **Active Branch:** `main`
 - **GitHub Remote:** `https://github.com/AbiyaMakruf/Personal-CourtPlay.git` (strictly isolated from `Personal-MCPadel.git`)
-- **Live Production URL:** Pending Step 6 deploy (see below)
+- **Live Production URL:** `https://courtplay-nine.vercel.app`
+- **Vercel Project:** `abiyamakruf/courtplay` (`prj_crLDIQLEa0djMGOOp7JkRuvoTAm6`, `ssoProtection` disabled for public access)
+- **Vercel Blob Store:** `courtplay-blob` (`store_AmD3fr8h6udDfZS4`, region `sin1`, public)
+- **Neon Postgres DB:** `courtplay-db` (`store_6SEZ0W7zN3pbOKKd`, region `sin1`, free_v3)
 
 ## Isolation Rules (CRITICAL)
 - NEVER push to `Personal-MCPadel.git`.
@@ -32,10 +35,9 @@
   - Removed `@mcpadelbandung` CTAs and old burgundy/gold/cream hexes.
 
 ## In Progress / Blockers
-- Deploying new isolated Vercel project (`courtplay`) + attaching new Blob store & Neon Postgres DB.
+- None. All v1 code, auth, rebranding, isolated storage, database, and production deployment are live and healthy.
 
 ## Next Steps
-- Complete production deployment on new Vercel project `courtplay` and attach fresh Neon Postgres (`DATABASE_URL`), Vercel Blob (`BLOB_READ_WRITE_TOKEN`), and `AUTH_SECRET`.
 - Optional future features:
   - Google OAuth login & password reset flow.
   - Badminton tournament module (formats, scoring, courts, leaderboard).
