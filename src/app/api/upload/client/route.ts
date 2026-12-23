@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
+import { getCurrentUser } from '@/lib/auth';
 
 const ALLOWED_CONTENT_TYPES = [
   'image/jpeg',
@@ -14,6 +15,11 @@ const ALLOWED_CONTENT_TYPES = [
 const MAX_CLIENT_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB original photo limit
 
 export async function POST(req: NextRequest) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
     return NextResponse.json(
       { error: 'Vercel Blob storage is not configured (missing BLOB_READ_WRITE_TOKEN).' },

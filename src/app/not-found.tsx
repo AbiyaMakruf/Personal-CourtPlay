@@ -20,16 +20,16 @@ export default function NotFound() {
         className="mb-6 flex items-center gap-3 group"
       >
         <img
-          src="/logo.jpeg"
-          alt="MC Padel"
-          className="h-12 w-12 rounded-full object-cover ring-2 ring-[var(--gold)] shadow-sm transition-transform group-hover:scale-105"
+          src="/brand/logo-mark.png"
+          alt="CourtPlay"
+          className="h-12 w-12 rounded-2xl object-contain bg-[var(--bg-surface)] p-2 ring-2 ring-[var(--gold)] shadow-sm transition-transform group-hover:scale-105"
         />
         <div className="leading-tight">
           <span className="block font-display text-xl font-extrabold tracking-tight text-[var(--primary)]">
-            MC Padel
+            CourtPlay
           </span>
-          <span className="block font-script text-sm text-[var(--text-secondary)]">
-            {isId ? 'Komunitas Padel' : 'Padel Community'}
+          <span className="block text-xs font-semibold text-[var(--text-secondary)]">
+            {isId ? 'Manajemen Turnamen' : 'Tournament Manager'}
           </span>
         </div>
       </Link>
@@ -168,7 +168,7 @@ export default function NotFound() {
           <Link
             href="/"
             onClick={() => haptic()}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--primary-hover)]"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 py-3 text-sm font-semibold text-[var(--primary-fg)] shadow-sm transition hover:bg-[var(--primary-hover)]"
           >
             <Home className="h-4 w-4" />
             {isId ? 'Kembali ke Beranda' : 'Back to Home'}
@@ -190,7 +190,7 @@ export default function NotFound() {
 
       {/* Subtle Footer */}
       <p className="mt-6 text-xs font-medium text-[var(--text-muted)]">
-        MC Padel &bull; mcpadel.my.id
+        CourtPlay
       </p>
     </main>
   );

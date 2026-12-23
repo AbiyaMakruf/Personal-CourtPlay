@@ -48,7 +48,7 @@ const STYLE_OPTIONS: {
 const VALID_STYLES: LiveIntroVariant[] = ['court-reveal', 'luxury-splash', 'rally-loader'];
 
 const DUMMY_TOURNAMENT = {
-  name: 'MC Padel Saturday Night',
+  name: 'CourtPlay Saturday Night',
   formatName: 'Americano',
   location: 'Padel Pro Kemang',
   playersCount: 8,
@@ -127,7 +127,7 @@ function LiveDemoContent() {
   const handleCopyLink = async () => {
     haptic();
     const origin =
-      typeof window !== 'undefined' ? window.location.origin : 'https://mcpadel.my.id';
+      typeof window !== 'undefined' ? window.location.origin : 'https://courtplay.app';
     const shareUrl = `${origin}/live/demo?style=${variant}`;
     try {
       await navigator.clipboard.writeText(shareUrl);
@@ -179,7 +179,7 @@ function LiveDemoContent() {
             <button
               type="button"
               onClick={handleReplay}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--primary)] px-2.5 py-1 text-[11px] font-bold text-[#F7F2E7] transition hover:bg-[var(--primary-hover)]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--primary)] px-2.5 py-1 text-[11px] font-bold text-[var(--primary-fg)] transition hover:bg-[var(--primary-hover)]"
             >
               <RotateCcw className="h-3 w-3" />
               Replay
@@ -189,7 +189,7 @@ function LiveDemoContent() {
           {/* Header Summary Card (matching /live/[id]) */}
           <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-4 shadow-xs space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-3 py-1 text-xs font-bold text-[#F7F2E7]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-3 py-1 text-xs font-bold text-[var(--primary-fg)]">
                 <Trophy className="h-3.5 w-3.5 text-[var(--gold)]" />
                 {DUMMY_TOURNAMENT.formatName}
               </span>
@@ -222,7 +222,7 @@ function LiveDemoContent() {
               onClick={() => setTab('rounds')}
               className={`rounded-xl py-2 text-xs font-bold transition ${
                 tab === 'rounds'
-                  ? 'bg-[var(--primary)] text-[#F7F2E7] shadow-xs'
+                  ? 'bg-[var(--primary)] text-[var(--primary-fg)] shadow-xs'
                   : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'
               }`}
             >
@@ -233,7 +233,7 @@ function LiveDemoContent() {
               onClick={() => setTab('leaderboard')}
               className={`rounded-xl py-2 text-xs font-bold transition ${
                 tab === 'leaderboard'
-                  ? 'bg-[var(--primary)] text-[#F7F2E7] shadow-xs'
+                  ? 'bg-[var(--primary)] text-[var(--primary-fg)] shadow-xs'
                   : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'
               }`}
             >
@@ -350,7 +350,7 @@ function LiveDemoContent() {
                   onClick={() => triggerIntro(opt.id)}
                   className={`truncate rounded-xl border px-2 py-2 text-[11px] sm:text-xs font-bold transition ${
                     active
-                      ? 'border-[var(--primary)] bg-[var(--primary)] text-[#F7F2E7] shadow-xs'
+                      ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)] shadow-xs'
                       : 'border-[var(--border-warm)] bg-[var(--bg-surface-soft)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
                   }`}
                 >

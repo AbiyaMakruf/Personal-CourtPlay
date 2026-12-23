@@ -44,8 +44,8 @@ export default function ProfileDocumentationPage() {
     const handlePullRefresh = () => {
       refreshTournaments();
     };
-    window.addEventListener('mcpadel:refresh', handlePullRefresh);
-    return () => window.removeEventListener('mcpadel:refresh', handlePullRefresh);
+    window.addEventListener('courtplay:refresh', handlePullRefresh);
+    return () => window.removeEventListener('courtplay:refresh', handlePullRefresh);
   }, [refreshTournaments]);
 
   const sessionsWithPhotos = useMemo(() => {
@@ -129,7 +129,7 @@ export default function ProfileDocumentationPage() {
 
   return (
     <AppShell
-      title={isId ? 'MC Padel · Galeri Dokumentasi' : 'MC Padel · Documentation'}
+      title={isId ? 'CourtPlay · Galeri Dokumentasi' : 'CourtPlay · Documentation'}
       showBack
     >
       <div className="space-y-4">
@@ -137,7 +137,7 @@ export default function ProfileDocumentationPage() {
         <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-4 space-y-3 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-3 py-1 text-xs font-bold text-[#F7F2E7]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-3 py-1 text-xs font-bold text-[var(--primary-fg)]">
                 <Camera className="h-3.5 w-3.5 text-[var(--gold)]" />
                 {totalPhotosCount} {isId ? 'Foto' : 'Photos'}
               </span>

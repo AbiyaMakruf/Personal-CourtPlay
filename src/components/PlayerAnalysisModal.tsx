@@ -183,7 +183,7 @@ export default function PlayerAnalysisModal({
 
     if (navigator.share) {
       try {
-        await navigator.share({ title: `${entry.name} · MC Padel`, text });
+        await navigator.share({ title: `${entry.name} · CourtPlay`, text });
         return;
       } catch {
         // fallback to clipboard
@@ -266,7 +266,7 @@ export default function PlayerAnalysisModal({
 
         <div className="p-4 space-y-3.5 pb-8">
           {/* 1. Hero Win Rate & Rank Card */}
-          <div className="flex items-center justify-between rounded-3xl bg-[var(--primary)] px-5 py-4 text-[#F7F2E7] shadow-md">
+          <div className="flex items-center justify-between rounded-3xl bg-[var(--primary)] px-5 py-4 text-[var(--primary-fg)] shadow-md">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider opacity-80">
                 {isId ? 'Persentase Menang' : 'Win Rate'}

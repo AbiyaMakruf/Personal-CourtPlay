@@ -272,7 +272,7 @@ export default function ScoreboardModal({
             <p className="font-display text-xs sm:text-sm font-bold truncate">{sideANames}</p>
           </div>
           <div className="flex items-center gap-1.5 font-display text-2xl sm:text-3xl font-extrabold shrink-0">
-            <span className="rounded-xl bg-[var(--primary)] px-3 py-1.5 text-[#F7F2E7]">
+            <span className="rounded-xl bg-[var(--primary)] px-3 py-1.5 text-[var(--primary-fg)]">
               {String(scoreA).padStart(2, '0')}
             </span>
             <span className="text-[var(--text-muted)] text-base">-</span>
@@ -315,7 +315,7 @@ export default function ScoreboardModal({
                         }}
                         className={`rounded-xl py-2 text-xs font-extrabold transition ${
                           active
-                            ? 'bg-[var(--primary)] text-[#F7F2E7] shadow-sm'
+                            ? 'bg-[var(--primary)] text-[var(--primary-fg)] shadow-sm'
                             : 'border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] hover:bg-[var(--bg-elevated)]'
                         }`}
                       >
@@ -343,7 +343,7 @@ export default function ScoreboardModal({
                 <button
                   type="button"
                   onClick={() => adjustPoint('A', 1)}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary)] text-[#F7F2E7]"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary)] text-[var(--primary-fg)]"
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -428,7 +428,7 @@ export default function ScoreboardModal({
                       type="button"
                       aria-label={isId ? 'Tambah skor Tim A' : 'Increase Team A score'}
                       onClick={() => adjustNormalGame('A', 1)}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary)] text-[#F7F2E7] active:scale-95 transition"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary)] text-[var(--primary-fg)] active:scale-95 transition"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -473,7 +473,7 @@ export default function ScoreboardModal({
                       onClick={() => selectNormalPair(a, b)}
                       className={`rounded-2xl py-3 font-display text-base font-extrabold transition ${
                         active
-                          ? 'bg-[var(--primary)] text-[#F7F2E7] shadow-md ring-2 ring-[var(--gold)]'
+                          ? 'bg-[var(--primary)] text-[var(--primary-fg)] shadow-md ring-2 ring-[var(--gold)]'
                           : 'border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] hover:bg-[var(--bg-elevated)]'
                       }`}
                     >
@@ -496,7 +496,7 @@ export default function ScoreboardModal({
                   <button
                     type="button"
                     onClick={() => awardNormalPoint('A')}
-                    className="w-full rounded-xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[#F7F2E7]"
+                    className="w-full rounded-xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[var(--primary-fg)]"
                   >
                     {isId ? '+ Poin A' : '+ Point A'}
                   </button>
@@ -552,7 +552,7 @@ export default function ScoreboardModal({
                       <button
                         type="button"
                         onClick={() => updateSetScore(idx, set.teamA + 1, set.teamB)}
-                        className="h-8 w-8 rounded-xl bg-[var(--primary)] text-[#F7F2E7] flex items-center justify-center"
+                        className="h-8 w-8 rounded-xl bg-[var(--primary)] text-[var(--primary-fg)] flex items-center justify-center"
                       >
                         <Plus className="h-3.5 w-3.5" />
                       </button>
@@ -591,7 +591,7 @@ export default function ScoreboardModal({
                         onClick={() => updateSetScore(idx, a, b)}
                         className={`rounded-lg px-2 py-1 text-[11px] font-bold ${
                           set.teamA === a && set.teamB === b
-                            ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                            ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                             : 'border border-[var(--border-warm)] bg-[var(--bg-surface-soft)]'
                         }`}
                       >
@@ -634,7 +634,7 @@ export default function ScoreboardModal({
           <button
             type="button"
             onClick={() => handleSave(true)}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] py-4 text-sm sm:text-base font-extrabold text-[#F7F2E7] shadow-lg hover:bg-[var(--primary-hover)] transition"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] py-4 text-sm sm:text-base font-extrabold text-[var(--primary-fg)] shadow-lg hover:bg-[var(--primary-hover)] transition"
           >
             <Trophy className="h-5 w-5 text-[var(--gold)]" />
             {isId ? 'Selesaikan Match & Update Klasemen' : 'Finish Match & Update Standings'}

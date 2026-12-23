@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { X, Sun, Moon, Smartphone, Globe, Sparkles, Instagram, MessageSquare, LogOut } from 'lucide-react';
+import { X, Sun, Moon, Smartphone, Globe, Sparkles, MessageSquare, LogOut } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { WinnerHighlightStyle } from '@/types/tournament';
 import SelectField from '@/components/SelectField';
@@ -16,7 +16,7 @@ export default function SettingsModal() {
   const highlightOptions: { value: WinnerHighlightStyle; label: string }[] = [
     { value: 'none', label: isId ? 'Tidak ada' : 'None' },
     { value: 'gold_border', label: isId ? 'Bingkai Emas' : 'Gold Border' },
-    { value: 'burgundy_badge', label: isId ? 'Lencana Burgundy' : 'Burgundy Badge' },
+    { value: 'burgundy_badge', label: isId ? 'Lencana Lime' : 'Lime Badge' },
     { value: 'emerald_glow', label: isId ? 'Sorotan Hijau' : 'Emerald Glow' },
   ];
 
@@ -35,7 +35,7 @@ export default function SettingsModal() {
         {/* Header */}
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border-warm)] bg-[var(--bg-surface)] px-5 py-4">
           <div className="flex items-center gap-2">
-            <img src="/logo.jpeg" alt="MC Padel" className="h-7 w-7 rounded-full object-cover" />
+            <img src="/brand/logo-mark.png" alt="CourtPlay" className="h-7 w-7 rounded-lg object-contain bg-[var(--bg-elevated)] p-1" />
             <h2 className="font-display text-lg font-bold">
               {isId ? 'Pengaturan Aplikasi' : 'App Settings'}
             </h2>
@@ -94,7 +94,7 @@ export default function SettingsModal() {
                   haptic();
                   updateSettings({ theme: settings.theme === 'light' ? 'dark' : 'light' });
                 }}
-                className="rounded-xl bg-[var(--primary)] px-3.5 py-1.5 text-xs font-bold text-[#F7F2E7] transition hover:bg-[var(--primary-hover)]"
+                className="rounded-xl bg-[var(--primary)] px-3.5 py-1.5 text-xs font-bold text-[var(--primary-fg)] transition hover:bg-[var(--primary-hover)]"
               >
                 {settings.theme === 'light'
                   ? isId
@@ -173,7 +173,7 @@ export default function SettingsModal() {
                     {isId ? 'Court 1 · Pratinjau' : 'Court 1 · Preview'}
                   </span>
                   {settings.winnerHighlight === 'burgundy_badge' && (
-                    <span className="rounded-full bg-[var(--primary)] px-2 py-0.5 text-[10px] font-bold text-[#F7F2E7]">
+                    <span className="rounded-full bg-[var(--primary)] px-2 py-0.5 text-[10px] font-bold text-[var(--primary-fg)]">
                       {isId ? 'MENANG' : 'WIN'}
                     </span>
                   )}
@@ -184,7 +184,7 @@ export default function SettingsModal() {
                     <p className="font-semibold truncate">{isId ? 'Pemain B' : 'Player B'}</p>
                   </div>
                   <div className="flex items-center gap-1 font-display text-sm sm:text-base font-extrabold shrink-0">
-                    <span className="rounded-lg bg-[var(--primary)] px-2 py-1 text-[#F7F2E7]">
+                    <span className="rounded-lg bg-[var(--primary)] px-2 py-1 text-[var(--primary-fg)]">
                       12
                     </span>
                     <span className="text-[var(--text-muted)]">-</span>
@@ -199,26 +199,12 @@ export default function SettingsModal() {
             </div>
           </section>
 
-          {/* Info & Community */}
+          {/* Info */}
           <section className="space-y-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              {isId ? 'Komunitas MC Padel' : 'MC Padel Community'}
+              CourtPlay
             </h3>
             <div className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] divide-y divide-[var(--border-warm)]">
-              <div className="flex items-center justify-between px-4 py-3 text-sm">
-                <span className="flex items-center gap-2.5">
-                  <Instagram className="h-4 w-4 text-[var(--primary)]" />
-                  Instagram
-                </span>
-                <a
-                  href="https://www.instagram.com/mcpadelbandung"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs font-bold text-[var(--primary)] underline decoration-[var(--gold)] underline-offset-2 hover:opacity-80"
-                >
-                  @mcpadelbandung
-                </a>
-              </div>
               <div className="flex items-center justify-between px-4 py-3 text-sm">
                 <span className="flex items-center gap-2.5">
                   <MessageSquare className="h-4 w-4 text-[var(--primary)]" />

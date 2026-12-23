@@ -293,13 +293,13 @@ function TournamentDetailContent() {
         })
         .catch(() => {});
     };
-    window.addEventListener('mcpadel:refresh', handlePullRefresh);
-    return () => window.removeEventListener('mcpadel:refresh', handlePullRefresh);
+    window.addEventListener('courtplay:refresh', handlePullRefresh);
+    return () => window.removeEventListener('courtplay:refresh', handlePullRefresh);
   }, [params.id, localTournament, replaceTournamentLocal]);
 
   if (!hydrated || (!localTournament && !remoteChecked)) {
     return (
-      <AppShell title="MC Padel" showBack={!adminKeyParam} hideBottomNav publicMode={Boolean(adminKeyParam)}>
+      <AppShell title="CourtPlay" showBack={!adminKeyParam} hideBottomNav publicMode={Boolean(adminKeyParam)}>
         <div className="h-40 rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] animate-pulse" />
       </AppShell>
     );
@@ -320,7 +320,7 @@ function TournamentDetailContent() {
           <button
             type="button"
             onClick={() => router.push('/')}
-            className="rounded-2xl bg-[var(--primary)] px-5 py-2.5 text-sm font-bold text-[#F7F2E7]"
+            className="rounded-2xl bg-[var(--primary)] px-5 py-2.5 text-sm font-bold text-[var(--primary-fg)]"
           >
             {isId ? 'Kembali ke Beranda' : 'Back to Home'}
           </button>
@@ -339,13 +339,13 @@ function TournamentDetailContent() {
           </p>
           <p className="text-xs text-[var(--text-secondary)]">
             {isId
-              ? 'Link akses admin sudah direset oleh organizer utama atau kode akses salah. Minta link terbaru dari organizer MC Padel.'
-              : 'This admin access link was reset by the main organizer or the access code is invalid. Ask the MC Padel organizer for the latest link.'}
+              ? 'Link akses admin sudah direset oleh organizer utama atau kode akses salah. Minta link terbaru dari organizer CourtPlay.'
+              : 'This admin access link was reset by the main organizer or the access code is invalid. Ask the CourtPlay organizer for the latest link.'}
           </p>
           <button
             type="button"
             onClick={() => router.push(`/live/${tournament.id}`)}
-            className="rounded-2xl bg-[var(--primary)] px-5 py-2.5 text-xs font-bold text-[#F7F2E7]"
+            className="rounded-2xl bg-[var(--primary)] px-5 py-2.5 text-xs font-bold text-[var(--primary-fg)]"
           >
             {isId ? 'Buka Live View (Penonton)' : 'Open Live View (Spectators)'}
           </button>
@@ -898,7 +898,7 @@ function TournamentDetailContent() {
                     <span
                       className={`flex h-9 min-w-[2.1rem] sm:h-10 sm:min-w-[2.5rem] items-center justify-center rounded-xl px-1.5 sm:px-2 ${
                         aWon
-                          ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                          ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                           : 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
                       }`}
                     >
@@ -908,7 +908,7 @@ function TournamentDetailContent() {
                     <span
                       className={`flex h-9 min-w-[2.1rem] sm:h-10 sm:min-w-[2.5rem] items-center justify-center rounded-xl px-1.5 sm:px-2 ${
                         bWon
-                          ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                          ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                           : 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
                       }`}
                     >
@@ -1181,7 +1181,7 @@ function TournamentDetailContent() {
       {activeTab === 'rounds' && (
         <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-4 shadow-xs space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-3 py-1 text-xs font-bold text-[#F7F2E7]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-3 py-1 text-xs font-bold text-[var(--primary-fg)]">
               <Trophy className="h-3.5 w-3.5 text-[var(--gold)]" />
               {formatDef.name}
             </span>
@@ -1254,7 +1254,7 @@ function TournamentDetailContent() {
           <button
             type="button"
             onClick={() => setShowUnfinishConfirm(true)}
-            className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-[var(--primary)] px-3 py-1.5 text-[11px] font-bold text-[#F7F2E7] shadow-xs"
+            className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-[var(--primary)] px-3 py-1.5 text-[11px] font-bold text-[var(--primary-fg)] shadow-xs"
           >
             <Unlock className="h-3.5 w-3.5 text-[var(--gold)]" />
             {isId ? 'Buka Kunci' : 'Unfinish'}
@@ -1336,7 +1336,7 @@ function TournamentDetailContent() {
                       }}
                       className={`shrink-0 flex items-center gap-1 rounded-2xl px-4 py-2 text-xs font-extrabold transition ${
                         selectedRoundIdx === idx
-                          ? 'bg-[var(--primary)] text-[#F7F2E7] shadow-sm'
+                          ? 'bg-[var(--primary)] text-[var(--primary-fg)] shadow-sm'
                           : 'border border-[var(--border-warm)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                       }`}
                     >
@@ -1421,7 +1421,7 @@ function TournamentDetailContent() {
             <button
               type="button"
               onClick={handleStartGroupKnockout}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 py-3.5 text-xs sm:text-sm font-extrabold text-[#F7F2E7] shadow-md hover:bg-[var(--primary-hover)] transition"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] px-4 py-3.5 text-xs sm:text-sm font-extrabold text-[var(--primary-fg)] shadow-md hover:bg-[var(--primary-hover)] transition"
             >
               <Trophy className="h-4 w-4 text-[var(--gold)]" />
               {isId ? 'Mulai Babak Gugur (Knockout)' : 'Start Knockout Stage'}
@@ -1451,7 +1451,7 @@ function TournamentDetailContent() {
               type="button"
               disabled={isFinished}
               onClick={() => setShowManage(true)}
-              className="flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--gold)] px-2 py-3.5 text-[11px] sm:text-xs font-extrabold text-[#2A1215] shadow-sm disabled:opacity-45 disabled:cursor-not-allowed"
+              className="flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--gold)] px-2 py-3.5 text-[11px] sm:text-xs font-extrabold text-[#0C0C0C] shadow-sm disabled:opacity-45 disabled:cursor-not-allowed"
             >
               <Users className="h-4 w-4 shrink-0" />
               <span className="truncate">{isId ? 'Pemain & Lapangan' : 'Players & Courts'}</span>
@@ -1500,7 +1500,7 @@ function TournamentDetailContent() {
                         }}
                         className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ${
                           active
-                            ? 'bg-[var(--primary)] text-[#F7F2E7] shadow-xs'
+                            ? 'bg-[var(--primary)] text-[var(--primary-fg)] shadow-xs'
                             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                         }`}
                       >
@@ -1570,7 +1570,7 @@ function TournamentDetailContent() {
                     leaderboardRevealed: true,
                   }))
                 }
-                className="rounded-2xl bg-[var(--primary)] px-5 py-2.5 text-xs font-bold text-[#F7F2E7]"
+                className="rounded-2xl bg-[var(--primary)] px-5 py-2.5 text-xs font-bold text-[var(--primary-fg)]"
               >
                 {isId ? 'Tampilkan Klasemen Sekarang' : 'Reveal Leaderboard Now'}
               </button>
@@ -1605,7 +1605,7 @@ function TournamentDetailContent() {
                       >
                         <td className="py-3 pl-4 pr-2 font-display font-extrabold text-[var(--primary)]">
                           {entry.rank <= 3 ? (
-                            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--primary)] text-[#F7F2E7] text-[11px]">
+                            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-fg)] text-[11px]">
                               {entry.rank}
                             </span>
                           ) : (
@@ -1850,7 +1850,7 @@ function TournamentDetailContent() {
             }}
             className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl px-2 text-[10px] font-extrabold transition ${
               activeTab === 'rounds'
-                ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                 : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'
             }`}
           >
@@ -1865,7 +1865,7 @@ function TournamentDetailContent() {
             }}
             className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl px-2 text-[10px] font-extrabold transition ${
               activeTab === 'leaderboard'
-                ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                 : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'
             }`}
           >
@@ -1880,7 +1880,7 @@ function TournamentDetailContent() {
             }}
             className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl px-2 text-[10px] font-extrabold transition ${
               activeTab === 'docs'
-                ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                 : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'
             }`}
           >
@@ -1890,7 +1890,7 @@ function TournamentDetailContent() {
                 <span
                   className={`rounded-full px-1.5 text-[9px] font-extrabold ${
                     activeTab === 'docs'
-                      ? 'bg-[#F7F2E7] text-[var(--primary)]'
+                      ? 'bg-[var(--primary-fg)] text-[var(--primary)]'
                       : 'bg-[var(--gold-soft)] text-[var(--primary)]'
                   }`}
                 >
@@ -2103,7 +2103,7 @@ function TournamentDetailContent() {
                       }}
                       className={`min-w-9 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition ${
                         selected
-                          ? 'border-[var(--primary)] bg-[var(--primary)] text-[#F7F2E7] shadow-2xs'
+                          ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)] shadow-2xs'
                           : 'border-[var(--border-warm)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--primary)]'
                       }`}
                     >
@@ -2132,7 +2132,7 @@ function TournamentDetailContent() {
                 type="button"
                 disabled={!isValidCustomRounds}
                 onClick={() => handleAddExtraRounds(parsedCustomRounds)}
-                className="rounded-2xl bg-[var(--primary)] py-3 text-xs font-bold text-[#F7F2E7] disabled:opacity-40 disabled:pointer-events-none transition"
+                className="rounded-2xl bg-[var(--primary)] py-3 text-xs font-bold text-[var(--primary-fg)] disabled:opacity-40 disabled:pointer-events-none transition"
               >
                 {isValidCustomRounds
                   ? isId
@@ -2264,7 +2264,7 @@ function TournamentDetailContent() {
             <button
               type="button"
               onClick={() => setCustomizeRoundId(null)}
-              className="w-full rounded-2xl bg-[var(--primary)] py-3 text-xs font-bold text-[#F7F2E7]"
+              className="w-full rounded-2xl bg-[var(--primary)] py-3 text-xs font-bold text-[var(--primary-fg)]"
             >
               {isId ? 'Selesai' : 'Done'}
             </button>
@@ -2582,7 +2582,7 @@ function TournamentDetailContent() {
                                   haptic();
                                   setEditNormalTarget((t) => Math.min(12, t + 1));
                                 }}
-                                className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)] text-[#F7F2E7] active:scale-95 transition"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] active:scale-95 transition"
                               >
                                 <Plus className="h-3.5 w-3.5" />
                               </button>
@@ -2652,7 +2652,7 @@ function TournamentDetailContent() {
                         commitEditDetails();
                       }
                     }}
-                    className="rounded-xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[#F7F2E7]"
+                    className="rounded-xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[var(--primary-fg)]"
                   >
                     {isId ? 'Simpan' : 'Save'}
                   </button>
@@ -2785,30 +2785,22 @@ function TournamentDetailContent() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
           <div className="w-full max-w-sm rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-5 space-y-3 text-center animate-mc-pop">
             <img
-              src="/logo.jpeg"
-              alt="MC Padel"
-              className="mx-auto h-14 w-14 rounded-full object-cover ring-2 ring-[var(--gold)]"
+              src="/brand/logo-mark.png"
+              alt="CourtPlay"
+              className="mx-auto h-14 w-14 rounded-2xl object-contain bg-[var(--bg-elevated)] p-2 ring-2 ring-[var(--gold)]"
             />
             <h3 className="font-display text-lg font-bold">
-              {isId ? 'Bantuan MC Padel' : 'MC Padel Support'}
+              {isId ? 'Bantuan CourtPlay' : 'CourtPlay Support'}
             </h3>
             <p className="text-xs text-[var(--text-secondary)]">
               {isId
                 ? 'Ketuk kartu pertandingan untuk memasukkan skor di Papan Skor Digital. Pertandingan yang selesai otomatis memperbarui klasemen serta rotasi Mexicano/KOTH.'
                 : 'Tap any match card to enter scores in the Digital Scoreboard. Finished matches automatically update standings & Mexicano/KOTH rotations.'}
             </p>
-            <a
-              href="https://www.instagram.com/mcpadelbandung"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-block text-xs font-bold text-[var(--primary)] underline decoration-[var(--gold)] underline-offset-2 hover:opacity-80"
-            >
-              @mcpadelbandung
-            </a>
             <button
               type="button"
               onClick={() => setShowHelp(false)}
-              className="w-full rounded-xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[#F7F2E7]"
+              className="w-full rounded-xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[var(--primary-fg)]"
             >
               {isId ? 'Tutup' : 'Close'}
             </button>
@@ -2928,7 +2920,7 @@ function TournamentDetailContent() {
                 type="button"
                 disabled={uploadingPhotos}
                 onClick={handleFinishTournament}
-                className="rounded-xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[#F7F2E7] disabled:opacity-50"
+                className="rounded-xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[var(--primary-fg)] disabled:opacity-50"
               >
                 {isId ? 'Selesai' : 'Finish'}
               </button>
@@ -2986,7 +2978,7 @@ function TournamentDetailContent() {
                   handleResetTournament();
                   setShowResetConfirm(false);
                 }}
-                className="rounded-2xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[#F7F2E7]"
+                className="rounded-2xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[var(--primary-fg)]"
               >
                 {isId ? 'Ya, Reset Skor' : 'Yes, Reset Scores'}
               </button>
@@ -3110,7 +3102,7 @@ function TournamentDetailContent() {
                   const copy = duplicateTournament(tournament.id, duplicateName);
                   if (copy) router.push(`/tournament/${copy.id}`);
                 }}
-                className="rounded-2xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[#F7F2E7]"
+                className="rounded-2xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[var(--primary-fg)]"
               >
                 {isId ? 'Ya, Duplikat' : 'Yes, Duplicate'}
               </button>
@@ -3163,7 +3155,7 @@ function TournamentDetailContent() {
               <button
                 type="button"
                 onClick={handleUnfinishTournament}
-                className="rounded-2xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[#F7F2E7]"
+                className="rounded-2xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[var(--primary-fg)]"
               >
                 {isId ? 'Ya, Buka Kunci' : 'Yes, Unfinish'}
               </button>
@@ -3292,7 +3284,7 @@ function TournamentDetailContent() {
                   handleReshuffleRound();
                   setReshuffleTargetRound(null);
                 }}
-                className="rounded-2xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[#F7F2E7]"
+                className="rounded-2xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[var(--primary-fg)]"
               >
                 {isId ? 'Ya, Acak Ulang' : 'Yes, Reshuffle'}
               </button>

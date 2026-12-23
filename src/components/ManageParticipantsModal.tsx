@@ -239,7 +239,7 @@ export default function ManageParticipantsModal({
                 <button
                   type="button"
                   onClick={addPlayer}
-                  className="flex items-center gap-1 rounded-xl bg-[var(--primary)] px-3.5 text-xs font-bold text-[#F7F2E7]"
+                  className="flex items-center gap-1 rounded-xl bg-[var(--primary)] px-3.5 text-xs font-bold text-[var(--primary-fg)]"
                 >
                   <Plus className="h-4 w-4" />
                   {isId ? 'Tambah' : 'Add'}
@@ -507,7 +507,7 @@ export default function ManageParticipantsModal({
                 <button
                   type="button"
                   onClick={addCourt}
-                  className="flex items-center gap-1 rounded-xl bg-[var(--primary)] px-3.5 text-xs font-bold text-[#F7F2E7]"
+                  className="flex items-center gap-1 rounded-xl bg-[var(--primary)] px-3.5 text-xs font-bold text-[var(--primary-fg)]"
                 >
                   <Plus className="h-4 w-4" />
                   {isId ? 'Tambah' : 'Add Court'}
@@ -546,7 +546,7 @@ export default function ManageParticipantsModal({
           <button
             type="button"
             onClick={handleSave}
-            className="w-full rounded-2xl bg-[var(--primary)] py-3.5 text-sm font-extrabold text-[#F7F2E7] hover:bg-[var(--primary-hover)]"
+            className="w-full rounded-2xl bg-[var(--primary)] py-3.5 text-sm font-extrabold text-[var(--primary-fg)] hover:bg-[var(--primary-hover)]"
           >
             {isId ? 'Simpan Perubahan' : 'Save Changes'}
           </button>
@@ -625,7 +625,7 @@ export default function ManageParticipantsModal({
                 type="button"
                 disabled={!editingName.trim()}
                 onClick={() => saveEditName(editingId)}
-                className="rounded-xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[#F7F2E7] disabled:opacity-40"
+                className="rounded-xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[var(--primary-fg)] disabled:opacity-40"
               >
                 {isId ? 'Simpan Nama' : 'Save Name'}
               </button>

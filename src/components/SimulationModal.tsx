@@ -96,7 +96,7 @@ export default function SimulationModal({ tournament, onClose }: SimulationModal
                       }
                       setPlaying(!playing);
                     }}
-                    className="flex items-center gap-1.5 rounded-xl bg-[var(--primary)] px-3 py-1.5 text-xs font-bold text-[#F7F2E7]"
+                    className="flex items-center gap-1.5 rounded-xl bg-[var(--primary)] px-3 py-1.5 text-xs font-bold text-[var(--primary-fg)]"
                   >
                     {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                     {playing ? (isId ? 'Jeda' : 'Pause') : isId ? 'Putar' : 'Play'}

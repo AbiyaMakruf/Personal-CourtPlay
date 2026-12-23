@@ -431,6 +431,8 @@ export interface Tournament {
   id: string;
   name: string;
   format: TournamentFormatId;
+  sport?: 'padel' | 'badminton';
+  ownerId?: string;
   date: string;
   location?: string;
   status: 'active' | 'finished';
@@ -449,6 +451,12 @@ export interface Tournament {
   leaderboardRevealed?: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
 }
 
 export interface LeaderboardEntry {

@@ -70,8 +70,8 @@ export default function ProfilePage() {
   useEffect(() => {
     loadStorageStats();
     const handlePullRefresh = () => loadStorageStats();
-    window.addEventListener('mcpadel:refresh', handlePullRefresh);
-    return () => window.removeEventListener('mcpadel:refresh', handlePullRefresh);
+    window.addEventListener('courtplay:refresh', handlePullRefresh);
+    return () => window.removeEventListener('courtplay:refresh', handlePullRefresh);
   }, []);
 
   useEffect(() => {
@@ -97,42 +97,42 @@ export default function ProfilePage() {
   };
 
   return (
-    <AppShell title={isId ? 'MC Padel · Profil' : 'MC Padel · Profile'}>
+    <AppShell title={isId ? 'CourtPlay · Profil' : 'CourtPlay · Profile'}>
       <div className="space-y-5">
         {/* Organizer Card */}
-        <div className="rounded-3xl bg-gradient-to-br from-[#6B1D26] via-[#4E1219] to-[#2A1215] p-5 text-[#F7F2E7] shadow-lg border border-[var(--gold)]/50">
+        <div className="rounded-3xl bg-gradient-to-br from-[#1C1C1C] via-[#141414] to-[#0C0C0C] p-5 text-[#F5F7F2] shadow-lg border border-[#A3CE14]/45">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <img
-                src="/logo.jpeg"
-                alt="MC Padel"
-                className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-[var(--gold)]"
+                src="/brand/logo-mark.png"
+                alt="CourtPlay"
+                className="h-14 w-14 shrink-0 rounded-2xl object-contain bg-[#242E0B] p-2 ring-2 ring-[#A3CE14]"
               />
               <div className="min-w-0">
                 <h1 className="font-display text-lg font-extrabold truncate">{profile.name}</h1>
-                <p className="text-xs text-[#D8B87E] truncate">
+                <p className="text-xs text-[#D7F462] truncate">
                   @{profile.username} · {profile.clubName}
                 </p>
               </div>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#D8B87E] px-3 py-1 text-xs font-extrabold text-[#2A1215] shrink-0">
-              MC Padel
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#A3CE14] px-3 py-1 text-xs font-extrabold text-[#0C0C0C] shrink-0">
+              CourtPlay
             </span>
           </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-black/25 p-3 text-center">
+          <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-black/35 p-3 text-center">
             <div>
-              <p className="font-display text-xl font-extrabold text-[#D8B87E]">
+              <p className="font-display text-xl font-extrabold text-[#D7F462]">
                 {tournaments.length}
               </p>
               <p className="text-[11px] opacity-80">{isId ? 'Turnamen' : 'Tournaments'}</p>
             </div>
             <div>
-              <p className="font-display text-xl font-extrabold text-[#D8B87E]">{totalMatches}</p>
+              <p className="font-display text-xl font-extrabold text-[#D7F462]">{totalMatches}</p>
               <p className="text-[11px] opacity-80">{isId ? 'Match Selesai' : 'Matches Played'}</p>
             </div>
             <div>
-              <p className="font-display text-xl font-extrabold text-[#D8B87E]">19</p>
+              <p className="font-display text-xl font-extrabold text-[#D7F462]">19</p>
               <p className="text-[11px] opacity-80">Format</p>
             </div>
           </div>
@@ -144,7 +144,7 @@ export default function ProfilePage() {
           className="flex items-center justify-between gap-3 rounded-3xl border border-[var(--gold)] bg-[var(--gold-soft)] p-4"
         >
           <span className="flex items-center gap-3 min-w-0">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary)] text-[#F7F2E7]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary)] text-[var(--primary-fg)]">
               <BarChart3 className="h-5 w-5" />
             </span>
             <span className="min-w-0">
@@ -190,7 +190,7 @@ export default function ProfilePage() {
           className="flex w-full items-center justify-between gap-3 rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-4 text-left shadow-xs active:scale-[0.99] transition"
         >
           <span className="flex items-center gap-3 min-w-0">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary)] text-[#F7F2E7]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary)] text-[var(--primary-fg)]">
               <Sparkles className="h-5 w-5 text-[var(--gold)]" />
             </span>
             <span className="min-w-0">
@@ -372,7 +372,7 @@ export default function ProfilePage() {
           <button
             type="button"
             onClick={handleSaveProfile}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[#F7F2E7]"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[var(--primary-fg)]"
           >
             {savedNotice ? <Check className="h-4 w-4" /> : null}
             {savedNotice

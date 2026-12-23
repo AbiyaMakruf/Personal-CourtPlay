@@ -5,20 +5,20 @@ import PwaRegistrar from '@/components/PwaRegistrar';
 import VisitTracker from '@/components/VisitTracker';
 
 export const viewport: Viewport = {
-  themeColor: '#6B1D26',
+  themeColor: '#0C0C0C',
   width: 'device-width',
   initialScale: 1,
 };
 
 export const metadata: Metadata = {
-  title: 'MC Padel — Padel Community',
+  title: 'CourtPlay — Racket Sports Tournament Manager',
   description:
-    'Organize Americano, Mexicano, KOTH, Club, Group Stage, and Knockout padel tournaments with MC Padel.',
+    'Organize Americano, Mexicano, KOTH, Club, Group Stage, and Knockout padel tournaments with live scoring, photo docs, and analytics on CourtPlay.',
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'MC Padel',
+    title: 'CourtPlay',
   },
   icons: {
     icon: [
@@ -35,7 +35,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

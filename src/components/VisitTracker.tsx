@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 
-const VID_KEY = 'mcpadel_visitor_id_v1';
+const VID_KEY = 'courtplay_visitor_id_v1';
 
 function getVisitorId(): { id: string; isNew: boolean } {
   try {

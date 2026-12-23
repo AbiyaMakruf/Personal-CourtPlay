@@ -2,14 +2,14 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'MC Padel',
-    short_name: 'MC Padel',
+    name: 'CourtPlay',
+    short_name: 'CourtPlay',
     description:
-      'Organize Americano, Mexicano, KOTH, Club, Group Stage, and Knockout padel tournaments with MC Padel.',
+      'Organize Americano, Mexicano, KOTH, Club, Group Stage, and Knockout padel tournaments with CourtPlay.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#F7F2E7',
-    theme_color: '#6B1D26',
+    background_color: '#0C0C0C',
+    theme_color: '#0C0C0C',
     orientation: 'portrait-primary',
     icons: [
       {

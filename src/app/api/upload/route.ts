@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { del, put } from '@vercel/blob';
+import { getCurrentUser } from '@/lib/auth';
 
 const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
@@ -19,6 +20,11 @@ function getExtensionFromMime(mime: string): string {
 }
 
 export async function POST(req: NextRequest) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   let isId = false;
   try {
     if (!process.env.BLOB_READ_WRITE_TOKEN) {
@@ -89,6 +95,11 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   try {
     if (!process.env.BLOB_READ_WRITE_TOKEN) {
       return NextResponse.json({ ok: true });

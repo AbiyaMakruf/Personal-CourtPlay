@@ -1,43 +1,55 @@
-# Project Handoff — MC Padel
+# Project Handoff — CourtPlay
 
-- **Last Updated:** 2026-12-22 02:34 +07:00
+- **Last Updated:** 2026-12-23 22:15 +07:00
 - **Last Device:** Windows
-- **Active Branch / Commit:** `main` (Court Reveal intro on `/live/[id]`)
-- **Live Production URL:** `https://mcpadel.my.id`
+- **Active Branch:** `main`
+- **GitHub Remote:** `https://github.com/AbiyaMakruf/Personal-CourtPlay.git` (strictly isolated from `Personal-MCPadel.git`)
+- **Live Production URL:** Pending Step 6 deploy (see below)
+
+## Isolation Rules (CRITICAL)
+- NEVER push to `Personal-MCPadel.git`.
+- NEVER link to, deploy to, or share env vars / Neon DB / Blob store with the `mcpadel` Vercel project (`mcpadel.vercel.app` / `mcpadel.my.id`).
+- CourtPlay uses its own **new** Vercel project (`courtplay`), **new** Neon Postgres DB, and **new** Vercel Blob store.
 
 ## Completed
-- **Court Reveal Intro on `/live/[id]` (`src/app/live/[id]/page.tsx`, `src/components/LiveIntroOverlay.tsx`):** Integrated the approved `court-reveal` sliding burgundy court-door intro animation onto shared live links (`/live/[id]`) with real tournament name, format, optional location (hidden when empty), and live status. Triggers once on page open (~2.4s auto-open + Skip button) and never re-triggers on background polling.
-- **Live Intro Animation Showcase (`/live/demo`):** Added reusable `src/components/LiveIntroOverlay.tsx` + GPU-accelerated keyframes in `src/app/globals.css` + standalone preview page `src/app/live/demo/page.tsx` showcasing 3 MC Padel styles (`court-reveal`, `luxury-splash`, `rally-loader`) with auto-advance (~2.4s), Skip button, Replay, Light/Dark toggle, and shareable `?style=` link copy (without modifying `/live/[id]`).
-- **Remove `/discover` Page:** Deleted `src/app/discover/page.tsx` and updated `src/app/not-found.tsx` to remove the `/discover` link/`Compass` icon, replacing the secondary actions with a full-width Go Back button.
-- **Windows Environment Setup:** Installed Node.js LTS (`v26.15.1` / `npm 11.21.3`), configured Git identity (`abiyamakruf`), installed `node_modules`, linked Vercel (`abiyamakruf/mcpadel`), pulled `.env.local` (`DATABASE_URL` & `BLOB_READ_WRITE_TOKEN` verified), and updated `.gitignore` with `.vercel` and `.env*`.
-- **Custom MC Padel 404 Page (`src/app/not-found.tsx`):** Added a custom bilingual (ID/EN), light/dark-mode compatible 404 page matching MC Padel theme tokens (`--bg-page`, `--primary`, `--gold`, `.mc-net-pattern`), stylized padel court + out-of-bounds ball SVG, and Home / Go Back / Discover actions (outside `AppShell` so unauthenticated visitors see it cleanly).
-- **Multi-Device Workflow Setup:** Added `.agents/rules/multi-device-workflow.md` (`always_on`), `.gitattributes` (LF line-endings), and `HANDOFF.md`.
-- **Americano Settings & PDLUP Parity (`src/lib/matchmaker.ts`, `src/app/create-tournament/page.tsx`, `src/components/TournamentInfoModal.tsx`):**
-  - Added **Americano Settings** across all 8 Americano-family formats: `Number of Rounds` (`Full (Round Robin)` enabled; `By Rounds` & `By Duration` disabled) and `Court Usage` (`Fill All Courts` with PDLUP `Math.floor` parity vs `Allow Fewer Courts` with `Math.ceil` exact Round Robin).
-  - Added `allow_fewer` final-round court cap for `club_team_americano` (verified in automated & live Chrome UAT).
-- **Fixed-Partner / Team UX & Full Reclub Names (`src/components/AssignTeamsModal.tsx`, `src/app/create-tournament/page.tsx`):**
-  - `AssignTeamsModal` uses clean `A & B` naming and preserves full Reclub names in `Participant.members`.
-  - Added 1-tap Reclub clipboard paste button, inline participant/team rename popup, and Individual ↔ Team format switch reset confirmation modal.
-- **Statistics Enhancements #4, #6, #7, #12 (`src/lib/playerAnalytics.ts`, `src/app/profile/stats/page.tsx`, `src/app/api/aliases/route.ts`, `src/lib/db.ts`, `src/lib/recapExport.ts`):**
-  - **#4:** Player Retention, Cohort & "Miss You List" (with 1-tap copy).
-  - **#6:** Cross-Tournament Chemistry (Best Partner, Most Frequent Partner, Toughest Rival, Top Community Duos) + split team members by `members`.
-  - **#7:** 5-Session Form Trend & Consistency Score (`0–100`).
-  - **#12:** Persistent `player_aliases` merger in Neon Postgres + smart duplicate suggestions, synced with Story Recap (SG) PNG generator.
-- **Earlier Shipped Features:** `/profile/documentation` grouped gallery, `/api/visit` bot/prefetch filter, Home Sort By (`date_desc` default) & Group By accordions, in-game Edit Tournament settings (`+M` & scoring rule with confirmation/warnings), and Vercel Blob auto-delete on tournament deletion.
+- **Folder & Git Remote Migration:** Renamed local folder from `Personal-MCPadel` to `Personal-CourtPlay` and switched `origin` strictly to `https://github.com/AbiyaMakruf/Personal-CourtPlay.git`.
+- **Brand Assets & PWA Icons:** Copied `logo_1.png` (`public/brand/logo-horizontal.png`), `logo_2.png` (`public/brand/logo-stacked.png`), `logo_3.png` (`public/brand/logo-mark.png`); generated square `#0C0C0C` PWA icons (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`); removed old `logo.jpeg`.
+- **Design System (`src/app/globals.css`, `src/app/layout.tsx`, `src/app/manifest.ts`, `src/lib/storage.ts`):**
+  - Implemented **Default Dark Mode** (`Blackout` `#0C0C0C`–`#575757` + `Lime Chartreuse` `#A3CE14` / `#D7F462` / `#F4FDCA`).
+  - Derived accessible **Light Mode** (`#F7F9F4` / `#FFFFFF` + `#5F7D0E` / `#4C6311`) with crisp `#0C0C0C` text on Lime CTA buttons (`--cta-fg` / `--primary-fg`).
+  - Migrated `localStorage` keys from `mcpadel_*` to `courtplay_*`.
+- **Custom Multi-User Auth & DB Isolation (`src/lib/auth.ts`, `src/lib/db.ts`, `src/app/api/auth/**`, protected APIs):**
+  - Node `crypto.scryptSync` password hashing + `timingSafeEqual`, DB-backed `sessions` + HTTP-only cookie `courtplay_session` (30 days), with warm-memory fallback when `DATABASE_URL` is unset.
+  - Added `users`, `sessions`, and `user_id` / `sport` scoping on `tournaments`, `deleted_tournaments`, and `player_aliases`.
+  - Protected all private APIs (`/api/tournaments`, `/api/tournaments/[id]` `PUT`/`DELETE`, `/api/tournaments/[id]/match`, `/api/aliases`, `/api/upload*`, `/api/storage-stats`); kept `GET /api/tournaments/[id]` public read-only for `/live/[id]`.
+- **New Pages & Flows:**
+  - `src/app/page.tsx`: Public **CourtPlay Landing Page** when signed out; **Sport Picker** (**Padel** active → `/padel`, **Badminton** disabled / Coming Soon) when signed in.
+  - `src/app/login/page.tsx` & `src/app/register/page.tsx`: Mobile-first bilingual (EN/ID) auth pages with password visibility toggle.
+  - `src/app/padel/page.tsx`: Moved Padel tournament dashboard here with `Switch Sport` back link and `sport === 'padel'` filter.
+  - Updated `src/context/AppContext.tsx` & `src/components/AppShell.tsx` (removed `LoginGate.tsx`, added `/padel` nav tab, `courtplay:refresh` event).
+- **100% Rebranding Sweep (Zero Leftover MC Padel Hits in `src/`):**
+  - Rebranded `LiveIntroOverlay.tsx`, `/live/[id]`, `/live/demo`, `not-found.tsx`, `exports.ts`, `recapExport.ts`, `SettingsModal.tsx`, `ShareModal.tsx`, `ProfileRecapShareModal.tsx`, `ExportModals.tsx`, `SpinWheelModal.tsx`, `ScoreboardModal.tsx`, `PlayerAnalysisModal.tsx`, `AssignTeamsModal.tsx`, `ManageParticipantsModal.tsx`, `MatchTypePicker.tsx`, `SimulationModal.tsx`, `/profile/**`, `/create-tournament`, `/tournament/[id]`, `reclub/route.ts`, `VisitTracker.tsx`, `playerAnalytics.ts`, and `package.json` (`"name": "courtplay"`).
+  - Removed `@mcpadelbandung` CTAs and old burgundy/gold/cream hexes.
 
 ## In Progress / Blockers
-- None. Working tree is clean and live production is healthy (`HTTP 200`).
+- Deploying new isolated Vercel project (`courtplay`) + attaching new Blob store & Neon Postgres DB.
 
 ## Next Steps
-- Optional remaining statistics items from the analyst roadmap (`#1`–`#3` Website funnel/traffic, `#5` Monthly MVP Power Ranking, `#8` Late/Early leave discipline, `#9`–`#11` Court demand heatmap & throughput).
-- Optional P0 server-side auth & API route protection.
+- Complete production deployment on new Vercel project `courtplay` and attach fresh Neon Postgres (`DATABASE_URL`), Vercel Blob (`BLOB_READ_WRITE_TOKEN`), and `AUTH_SECRET`.
+- Optional future features:
+  - Google OAuth login & password reset flow.
+  - Badminton tournament module (formats, scoring, courts, leaderboard).
+  - Custom domain attachment for CourtPlay.
+  - Organizer custom community logo upload for share PNG templates.
 
 ## Environment Notes
-- Required `.env.local` keys (do not commit `.env*`; never store values here):
-  - `DATABASE_URL` (Neon Postgres)
-  - `BLOB_READ_WRITE_TOKEN` (Vercel Blob)
+- Required `.env.local` / Vercel env var keys (do not commit `.env*`; never store values here):
+  - `DATABASE_URL` (brand-new Neon Postgres database for CourtPlay)
+  - `BLOB_READ_WRITE_TOKEN` (brand-new Vercel Blob store for CourtPlay)
+  - `AUTH_SECRET` (random 32+ byte hex secret)
 - On a new Windows or macOS machine:
   1. `git pull`
   2. `npm install`
-  3. Pull env vars via `npx vercel env pull .env.local` (or copy `.env.local` securely)
+  3. Link to the **CourtPlay** Vercel project (NOT `mcpadel`), then pull env vars: `npx vercel env pull .env.local`
   4. `npm run dev`
+- On Windows PowerShell if `npm.ps1` / `npx.ps1` is blocked, run via `cmd /c "npm ..."` or `cmd /c "npx ..."`.

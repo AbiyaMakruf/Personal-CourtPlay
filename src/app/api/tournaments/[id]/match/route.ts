@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getCurrentUser } from '@/lib/auth';
 import {
   dbPatchTournamentMatch,
   isDbConfigured,
@@ -11,6 +12,11 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const { id } = await context.params;
   let body: { roundNumber?: number; match?: Match; logMessage?: string } | null = null;
   try {
@@ -40,9 +46,12 @@ export async function PATCH(
     : undefined;
 
   if (!isDbConfigured()) {
-    const res = patchWarmCacheTournamentMatch(id, body.roundNumber, body.match, logEntry);
+    const res = patchWarmCacheTournamentMatch(user.id, id, body.roundNumber, body.match, logEntry);
     if (res.status === 'not_found') {
       return NextResponse.json({ configured: false, error: 'Tournament not found' }, { status: 404 });
+    }
+    if (res.status === 'forbidden') {
+      return NextResponse.json({ configured: false, error: 'Forbidden' }, { status: 403 });
     }
     if (res.status === 'locked') {
       return NextResponse.json({ configured: false, error: 'Tournament is finished' }, { status: 409 });
@@ -51,9 +60,12 @@ export async function PATCH(
   }
 
   try {
-    const res = await dbPatchTournamentMatch(id, body.roundNumber, body.match, logEntry);
+    const res = await dbPatchTournamentMatch(user.id, id, body.roundNumber, body.match, logEntry);
     if (res.status === 'not_found') {
       return NextResponse.json({ configured: true, error: 'Tournament not found' }, { status: 404 });
+    }
+    if (res.status === 'forbidden') {
+      return NextResponse.json({ configured: true, error: 'Forbidden' }, { status: 403 });
     }
     if (res.status === 'locked') {
       return NextResponse.json({ configured: true, error: 'Tournament is finished' }, { status: 409 });

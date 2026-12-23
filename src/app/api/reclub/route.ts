@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
     const usersMapRaw = deref(root.usersMap) || {};
     const meetRef = deref(root.meet);
     const meet = Array.isArray(meetRef) ? deref(meetRef[1]) : meetRef;
-    const title = typeof deref(meet?.name) === 'string' ? String(deref(meet.name)) : 'MC Padel Session';
+    const title = typeof deref(meet?.name) === 'string' ? String(deref(meet.name)) : 'CourtPlay Session';
 
     const participantsRef = deref(meet?.participants);
     const participantIndices: number[] = Array.isArray(participantsRef)

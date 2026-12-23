@@ -8,25 +8,24 @@ import {
   UserProfile,
 } from '@/types/tournament';
 
-const TOURNAMENTS_KEY = 'mcpadel_tournaments_v1';
-const PENDING_DELETES_KEY = 'mcpadel_pending_deletes_v1';
-const SETTINGS_KEY = 'mcpadel_settings_v1';
-const PROFILE_KEY = 'mcpadel_profile_v1';
-const AUTH_KEY = 'mcpadel_auth_v1';
+const TOURNAMENTS_KEY = 'courtplay_tournaments_v1';
+const PENDING_DELETES_KEY = 'courtplay_pending_deletes_v1';
+const SETTINGS_KEY = 'courtplay_settings_v1';
+const PROFILE_KEY = 'courtplay_profile_v1';
 
 export const DEFAULT_SETTINGS: AppSettings = {
   language: 'en',
-  theme: 'light',
+  theme: 'dark',
   haptics: true,
   winnerHighlight: 'gold_border',
 };
 
 export const DEFAULT_PROFILE: UserProfile = {
-  name: 'Zhorif (MC Padel)',
-  username: 'zhorif',
-  clubName: 'MC Padel Community',
+  name: 'CourtPlay Organizer',
+  username: 'organizer',
+  clubName: 'CourtPlay Community',
   tier: 'PRO',
-  email: 'organizer@mcpadel.com',
+  email: 'organizer@courtplay.app',
 };
 
 const SHORT_CODE_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -40,20 +39,12 @@ export function generateShortCode(length = 6): string {
   return code;
 }
 
-export function loadAuth(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    return localStorage.getItem(AUTH_KEY) === 'zhorif_ok';
-  } catch {
-    return false;
-  }
-}
-
-export function saveAuth(authenticated: boolean): void {
+export function clearLocalUserData(): void {
   if (typeof window === 'undefined') return;
   try {
-    if (authenticated) localStorage.setItem(AUTH_KEY, 'zhorif_ok');
-    else localStorage.removeItem(AUTH_KEY);
+    localStorage.removeItem(TOURNAMENTS_KEY);
+    localStorage.removeItem(PENDING_DELETES_KEY);
+    localStorage.removeItem(PROFILE_KEY);
   } catch {
     // ignore
   }

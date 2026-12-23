@@ -42,7 +42,7 @@ export default function ShareModal({ tournament, leaderboard, onClose }: ShareMo
   const shareUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/live/${tournament.id}`
-      : `https://mcpadel.vercel.app/live/${tournament.id}`;
+      : `https://courtplay.app/live/${tournament.id}`;
 
   // Ensure the latest tournament snapshot is synced for short code lookup
   useEffect(() => {
@@ -94,10 +94,10 @@ export default function ShareModal({ tournament, leaderboard, onClose }: ShareMo
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `${tournament.name} · MC Padel`,
+          title: `${tournament.name} · CourtPlay`,
           text: isId
-            ? `Ikuti skor & klasemen langsung ${tournament.name} di MC Padel!`
-            : `Follow live scores & standings for ${tournament.name} on MC Padel!`,
+            ? `Ikuti skor & klasemen langsung ${tournament.name} di CourtPlay!`
+            : `Follow live scores & standings for ${tournament.name} on CourtPlay!`,
           url: shareUrl,
         });
         return;
@@ -117,7 +117,7 @@ export default function ShareModal({ tournament, leaderboard, onClose }: ShareMo
   };
 
   const getExportFilename = () => {
-    const safeName = tournament.name.replace(/[^a-z0-9]/gi, '_') || 'mcpadel';
+    const safeName = tournament.name.replace(/[^a-z0-9]/gi, '_') || 'courtplay';
     const ratioSlug = aspectRatio.replace(':', 'x');
     if (selectedTemplate.supportsRange && totalPlayers > 0) {
       return `${safeName}_${ratioSlug}_top${clampedMaxPlayers}.png`;
@@ -150,7 +150,7 @@ export default function ShareModal({ tournament, leaderboard, onClose }: ShareMo
         if (!navigator.canShare || navigator.canShare({ files: [file] })) {
           await navigator.share({
             files: [file],
-            title: `${tournament.name} · MC Padel`,
+            title: `${tournament.name} · CourtPlay`,
           });
           return;
         }
@@ -216,7 +216,7 @@ export default function ShareModal({ tournament, leaderboard, onClose }: ShareMo
                   value={shareUrl}
                   size={180}
                   level="M"
-                  fgColor="#6B1D26"
+                  fgColor="#0C0C0C"
                   bgColor="#FFFFFF"
                 />
               </div>
@@ -237,7 +237,7 @@ export default function ShareModal({ tournament, leaderboard, onClose }: ShareMo
               <button
                 type="button"
                 onClick={handleCopy}
-                className="shrink-0 flex items-center gap-1 rounded-xl bg-[var(--primary)] px-3 py-1.5 text-xs font-bold text-[#F7F2E7]"
+                className="shrink-0 flex items-center gap-1 rounded-xl bg-[var(--primary)] px-3 py-1.5 text-xs font-bold text-[var(--primary-fg)]"
               >
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? (isId ? 'Tersalin' : 'Copied') : isId ? 'Salin Link' : 'Copy Link'}
@@ -266,7 +266,7 @@ export default function ShareModal({ tournament, leaderboard, onClose }: ShareMo
               <button
                 type="button"
                 onClick={handleNativeShare}
-                className="flex items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] py-3 text-sm font-bold text-[#F7F2E7]"
+                className="flex items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] py-3 text-sm font-bold text-[var(--primary-fg)]"
               >
                 <Share2 className="h-4 w-4" />
                 {isId ? 'Bagikan' : 'Share'}
@@ -310,7 +310,7 @@ export default function ShareModal({ tournament, leaderboard, onClose }: ShareMo
                     }}
                     className={`shrink-0 rounded-xl border px-3 py-2 text-xs font-bold transition ${
                       selectedTemplateIdx === idx
-                        ? 'border-[var(--primary)] bg-[var(--primary)] text-[#F7F2E7]'
+                        ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]'
                         : 'border-[var(--border-warm)] bg-[var(--bg-surface-soft)] text-[var(--text-primary)]'
                     }`}
                   >
@@ -346,7 +346,7 @@ export default function ShareModal({ tournament, leaderboard, onClose }: ShareMo
                     }}
                     className={`rounded-xl border py-1.5 px-1 text-center transition ${
                       active
-                        ? 'border-[var(--primary)] bg-[var(--primary)] text-[#F7F2E7]'
+                        ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]'
                         : 'border-[var(--border-warm)] bg-[var(--bg-surface-soft)] text-[var(--text-secondary)]'
                     }`}
                   >
@@ -402,7 +402,7 @@ export default function ShareModal({ tournament, leaderboard, onClose }: ShareMo
                             }}
                             className={`rounded-lg border px-2 py-1 text-[10px] font-bold transition ${
                               isSelected
-                                ? 'border-[var(--primary)] bg-[var(--primary)] text-[#F7F2E7]'
+                                ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]'
                                 : 'border-[var(--border-warm)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
                             }`}
                           >
@@ -504,7 +504,7 @@ export default function ShareModal({ tournament, leaderboard, onClose }: ShareMo
                 <button
                   type="button"
                   onClick={handleDownloadImage}
-                  className="flex items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] py-3 text-xs font-bold text-[#F7F2E7]"
+                  className="flex items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] py-3 text-xs font-bold text-[var(--primary-fg)]"
                 >
                   <Download className="h-4 w-4 text-[var(--gold)]" />
                   {isId ? 'Unduh PNG' : 'Download PNG'}

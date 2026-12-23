@@ -11,11 +11,11 @@ export type RecapPeriod =
   | 'custom_month';
 
 export type RecapTemplateId =
-  | 'mc-burgundy'
+  | 'cp-lime'
   | 'dark-glass'
   | 'light-pills'
   | 'minimal-white'
-  | 'gold-luxe';
+  | 'electric-lime';
 
 export type RecapMetricKey =
   | 'sessions'
@@ -44,49 +44,49 @@ export interface RecapTemplateDef {
 
 export const RECAP_TEMPLATES: RecapTemplateDef[] = [
   {
-    id: 'mc-burgundy',
-    name: 'MC Burgundy',
-    nameId: 'MC Burgundy',
-    cardFill: 'rgba(107, 29, 38, 0.90)',
-    cardBorder: 'rgba(216, 184, 126, 0.55)',
-    highlightFill: 'rgba(78, 18, 25, 0.92)',
-    highlightBorder: 'rgba(216, 184, 126, 0.7)',
-    titleColor: '#F7F2E7',
-    textColor: '#F7F2E7',
-    mutedColor: 'rgba(247, 242, 231, 0.78)',
-    accentColor: '#D8B87E',
-    badgeBg: '#D8B87E',
-    badgeText: '#2A1215',
+    id: 'cp-lime',
+    name: 'CourtPlay Dark',
+    nameId: 'CourtPlay Gelap',
+    cardFill: 'rgba(28, 28, 28, 0.92)',
+    cardBorder: 'rgba(163, 206, 20, 0.55)',
+    highlightFill: 'rgba(36, 46, 11, 0.94)',
+    highlightBorder: 'rgba(215, 244, 98, 0.7)',
+    titleColor: '#F5F7F2',
+    textColor: '#F5F7F2',
+    mutedColor: 'rgba(244, 253, 202, 0.78)',
+    accentColor: '#A3CE14',
+    badgeBg: '#A3CE14',
+    badgeText: '#0C0C0C',
   },
   {
     id: 'dark-glass',
     name: 'Dark Glass',
     nameId: 'Kaca Gelap',
-    cardFill: 'rgba(22, 14, 18, 0.84)',
+    cardFill: 'rgba(12, 12, 12, 0.86)',
     cardBorder: 'rgba(255, 255, 255, 0.22)',
-    highlightFill: 'rgba(34, 20, 26, 0.88)',
-    highlightBorder: 'rgba(216, 184, 126, 0.5)',
+    highlightFill: 'rgba(28, 28, 28, 0.90)',
+    highlightBorder: 'rgba(163, 206, 20, 0.5)',
     titleColor: '#FFFFFF',
-    textColor: '#F7F2E7',
-    mutedColor: 'rgba(247, 242, 231, 0.72)',
-    accentColor: '#D8B87E',
-    badgeBg: '#6B1D26',
-    badgeText: '#F7F2E7',
+    textColor: '#F5F7F2',
+    mutedColor: 'rgba(245, 247, 242, 0.72)',
+    accentColor: '#D7F462',
+    badgeBg: '#A3CE14',
+    badgeText: '#0C0C0C',
   },
   {
     id: 'light-pills',
     name: 'Light Cream',
-    nameId: 'Krem Cerah',
-    cardFill: 'rgba(247, 242, 231, 0.94)',
-    cardBorder: 'rgba(201, 164, 97, 0.65)',
+    nameId: 'Putih Cerah',
+    cardFill: 'rgba(247, 249, 244, 0.94)',
+    cardBorder: 'rgba(95, 125, 14, 0.45)',
     highlightFill: 'rgba(255, 255, 255, 0.95)',
-    highlightBorder: 'rgba(107, 29, 38, 0.35)',
-    titleColor: '#2A1215',
-    textColor: '#2A1215',
-    mutedColor: '#6E5A5C',
-    accentColor: '#6B1D26',
-    badgeBg: '#6B1D26',
-    badgeText: '#F7F2E7',
+    highlightBorder: 'rgba(95, 125, 14, 0.35)',
+    titleColor: '#0C0C0C',
+    textColor: '#0C0C0C',
+    mutedColor: '#575757',
+    accentColor: '#5F7D0E',
+    badgeBg: '#5F7D0E',
+    badgeText: '#FFFFFF',
   },
   {
     id: 'minimal-white',
@@ -99,24 +99,24 @@ export const RECAP_TEMPLATES: RecapTemplateDef[] = [
     titleColor: '#FFFFFF',
     textColor: '#FFFFFF',
     mutedColor: 'rgba(255, 255, 255, 0.82)',
-    accentColor: '#F7E2B8',
+    accentColor: '#F4FDCA',
     badgeBg: '#FFFFFF',
-    badgeText: '#2A1215',
+    badgeText: '#0C0C0C',
   },
   {
-    id: 'gold-luxe',
-    name: 'Gold Luxe',
-    nameId: 'Emas Mewah',
-    cardFill: 'rgba(216, 184, 126, 0.94)',
-    cardBorder: 'rgba(42, 18, 21, 0.25)',
-    highlightFill: 'rgba(42, 18, 21, 0.92)',
-    highlightBorder: 'rgba(216, 184, 126, 0.65)',
-    titleColor: '#2A1215',
-    textColor: '#2A1215',
-    mutedColor: '#4E1219',
-    accentColor: '#6B1D26',
-    badgeBg: '#2A1215',
-    badgeText: '#D8B87E',
+    id: 'electric-lime',
+    name: 'Electric Lime',
+    nameId: 'Lime Elektrik',
+    cardFill: 'rgba(163, 206, 20, 0.95)',
+    cardBorder: 'rgba(12, 12, 12, 0.25)',
+    highlightFill: 'rgba(12, 12, 12, 0.94)',
+    highlightBorder: 'rgba(215, 244, 98, 0.65)',
+    titleColor: '#0C0C0C',
+    textColor: '#0C0C0C',
+    mutedColor: '#292929',
+    accentColor: '#0C0C0C',
+    badgeBg: '#0C0C0C',
+    badgeText: '#D7F462',
   },
 ];
 
@@ -376,7 +376,7 @@ export async function renderProfileRecapCanvas(
   const contentW = W - padX * 2;
   const isId = options.isId;
 
-  const logoImg = await loadImage('/logo.jpeg');
+  const logoImg = await loadImage('/brand/logo-mark.png');
 
   // Header
   const headerTop = isLandscape ? 42 : isSquare ? 68 : 110;
@@ -393,7 +393,7 @@ export async function renderProfileRecapCanvas(
     ctx.drawImage(logoImg, logoX, logoY, logoSize, logoSize);
     ctx.restore();
 
-    ctx.strokeStyle = '#D8B87E';
+    ctx.strokeStyle = '#A3CE14';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(logoX + logoSize / 2, logoY + logoSize / 2, logoSize / 2, 0, Math.PI * 2);
@@ -413,12 +413,12 @@ export async function renderProfileRecapCanvas(
   ctx.font = '800 13px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('MC PADEL', textX + pillW / 2, logoY + 2 + pillH / 2);
+  ctx.fillText('COURTPLAY', textX + pillW / 2, logoY + 2 + pillH / 2);
 
   // Title & Subtitle
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  const titleStr = (options.title || 'MC PADEL RECAP').trim();
+  const titleStr = (options.title || 'COURTPLAY RECAP').trim();
   const subStr = (options.subtitle || stats.periodLabel).trim();
 
   ctx.fillStyle = template.titleColor;
@@ -494,7 +494,7 @@ export async function renderProfileRecapCanvas(
   }
 
   const gap = isLandscape ? 14 : 18;
-  const footerReserve = isLandscape ? 58 : 88;
+  const footerReserve = isLandscape ? 28 : 44;
   let curY = logoY + (isLandscape ? 116 : 138);
   const availH = Math.max(200, H - curY - footerReserve);
 
@@ -587,11 +587,4 @@ export async function renderProfileRecapCanvas(
 
     curY += hlH + gap;
   });
-
-  // Footer IG handle
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = template.accentColor;
-  ctx.font = `800 ${isLandscape ? 16 : 20}px "Plus Jakarta Sans", system-ui, sans-serif`;
-  ctx.fillText('@mcpadelbandung', W / 2, H - (isLandscape ? 28 : 44));
 }

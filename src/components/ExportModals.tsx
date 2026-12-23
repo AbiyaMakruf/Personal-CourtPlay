@@ -71,8 +71,8 @@ export function ExportPdfModal({
           {[
             {
               label: isId
-                ? 'Berwarna (MC Padel Burgundy & Emas)'
-                : 'In color (MC Padel Burgundy & Gold)',
+                ? 'Berwarna (CourtPlay Hitam & Lime)'
+                : 'In color (CourtPlay Blackout & Lime)',
               checked: inColor,
               set: setInColor,
             },
@@ -106,7 +106,7 @@ export function ExportPdfModal({
           type="button"
           disabled={exporting}
           onClick={handleExport}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] py-3.5 text-sm font-bold text-[#F7F2E7] hover:bg-[var(--primary-hover)] disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] py-3.5 text-sm font-bold text-[var(--primary-fg)] hover:bg-[var(--primary-hover)] disabled:opacity-60"
         >
           <Download className="h-4 w-4 text-[var(--gold)]" />
           {exporting
@@ -180,7 +180,7 @@ export function ExportExcelModal({
           type="button"
           disabled={downloading}
           onClick={handleExport}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] py-3.5 text-sm font-bold text-[#F7F2E7] hover:bg-[var(--primary-hover)] disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] py-3.5 text-sm font-bold text-[var(--primary-fg)] hover:bg-[var(--primary-hover)] disabled:opacity-60"
         >
           <Download className="h-4 w-4 text-[var(--gold)]" />
           {downloading
@@ -214,7 +214,7 @@ export function ShareAdminModal({
   const adminUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/tournament/${tournament.id}?k=${adminKey}`
-      : `https://mcpadel.vercel.app/tournament/${tournament.id}?k=${adminKey}`;
+      : `https://courtplay.app/tournament/${tournament.id}?k=${adminKey}`;
 
   // Sync latest snapshot + adminKey immediately so co-admin links resolve from Neon Postgres
   useEffect(() => {
@@ -240,8 +240,8 @@ export function ShareAdminModal({
         await navigator.share({
           title: `Co-Admin · ${tournament.name}`,
           text: isId
-            ? `Link Co-Admin untuk input skor ${tournament.name} di MC Padel:`
-            : `Co-Admin link to enter match scores for ${tournament.name} on MC Padel:`,
+            ? `Link Co-Admin untuk input skor ${tournament.name} di CourtPlay:`
+            : `Co-Admin link to enter match scores for ${tournament.name} on CourtPlay:`,
           url: adminUrl,
         });
         return;
@@ -277,7 +277,7 @@ export function ShareAdminModal({
               value={adminUrl}
               size={165}
               level="M"
-              fgColor="#6B1D26"
+              fgColor="#0C0C0C"
               bgColor="#FFFFFF"
             />
           </div>
@@ -298,7 +298,7 @@ export function ShareAdminModal({
           <button
             type="button"
             onClick={handleCopy}
-            className="shrink-0 flex items-center gap-1 rounded-xl bg-[var(--primary)] px-3 py-1.5 text-xs font-bold text-[#F7F2E7]"
+            className="shrink-0 flex items-center gap-1 rounded-xl bg-[var(--primary)] px-3 py-1.5 text-xs font-bold text-[var(--primary-fg)]"
           >
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? (isId ? 'Tersalin' : 'Copied') : isId ? 'Salin Link' : 'Copy Link'}
@@ -309,7 +309,7 @@ export function ShareAdminModal({
           <button
             type="button"
             onClick={handleShare}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] py-3 text-xs font-bold text-[#F7F2E7]"
+            className="flex items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] py-3 text-xs font-bold text-[var(--primary-fg)]"
           >
             <Share2 className="h-4 w-4" />
             {isId ? 'Bagikan Link' : 'Share Link'}

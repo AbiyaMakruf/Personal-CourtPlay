@@ -1,12 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowLeft, Home, Settings, User } from 'lucide-react';
+import { ArrowLeft, Home, Settings, Trophy, User } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import SettingsModal from './SettingsModal';
-import LoginGate from './LoginGate';
 import PullToRefresh from './PullToRefresh';
 
 interface AppShellProps {
@@ -28,18 +27,44 @@ export default function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { setOpenSettings, settings, haptic, refreshTournaments } = useApp();
+  const { isAuthenticated, hydrated, setOpenSettings, settings, haptic, refreshTournaments } =
+    useApp();
 
   const isId = settings.language === 'id';
 
+  useEffect(() => {
+    if (!publicMode && hydrated && !isAuthenticated) {
+      router.replace('/login');
+    }
+  }, [publicMode, hydrated, isAuthenticated, router]);
+
   const handlePullRefresh = async () => {
-    window.dispatchEvent(new CustomEvent('mcpadel:refresh'));
+    window.dispatchEvent(new CustomEvent('courtplay:refresh'));
     await refreshTournaments();
     router.refresh();
   };
 
+  if (!publicMode && (!hydrated || !isAuthenticated)) {
+    return (
+      <div className="min-h-dvh flex items-center justify-center bg-[var(--bg-page)] cp-court-pattern">
+        <div className="h-12 w-12 rounded-full border-4 border-[var(--border-warm)] border-t-[var(--primary)] animate-spin" />
+      </div>
+    );
+  }
+
   const navItems = [
-    { href: '/', label: isId ? 'Beranda' : 'Home', icon: Home, active: pathname === '/' },
+    {
+      href: '/',
+      label: isId ? 'Beranda' : 'Home',
+      icon: Home,
+      active: pathname === '/',
+    },
+    {
+      href: '/padel',
+      label: 'Padel',
+      icon: Trophy,
+      active: pathname.startsWith('/padel') || pathname.startsWith('/tournament') || pathname.startsWith('/create-tournament'),
+    },
     {
       href: '/profile',
       label: isId ? 'Profil' : 'Profile',
@@ -48,8 +73,8 @@ export default function AppShell({
     },
   ];
 
-  const shellContent = (
-    <div className="min-h-dvh w-full max-w-full overflow-x-clip flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] mc-net-pattern">
+  return (
+    <div className="min-h-dvh w-full max-w-full overflow-x-clip flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)] cp-court-pattern">
       {/* Top Header */}
       <header className="sticky top-0 z-30 w-full border-b border-[var(--border-warm)] bg-[var(--bg-surface)]/95 backdrop-blur-md">
         <div className="mx-auto flex h-15 w-full max-w-2xl items-center justify-between gap-2 px-3 sm:px-4">
@@ -73,20 +98,20 @@ export default function AppShell({
                 if (publicMode) e.preventDefault();
                 else haptic();
               }}
-              className="flex items-center gap-2 min-w-0 flex-1"
+              className="flex items-center gap-2.5 min-w-0 flex-1"
             >
               <img
-                src="/logo.jpeg"
-                alt="MC Padel"
-                className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-[var(--gold)]"
+                src="/brand/logo-mark.png"
+                alt="CourtPlay"
+                className="h-8 w-8 shrink-0 rounded-lg bg-[#0C0C0C] p-1 object-contain ring-1 ring-[var(--border-warm)]"
               />
               <div className="min-w-0 flex-1">
-                <span className="block font-display text-base sm:text-lg font-extrabold tracking-tight text-[var(--primary)] truncate">
-                  {title || 'MC Padel'}
+                <span className="block font-display text-base sm:text-lg font-extrabold tracking-tight text-[var(--text-primary)] truncate">
+                  {title || 'CourtPlay'}
                 </span>
                 {!title && (
-                  <p className="font-script text-xs leading-none text-[var(--text-secondary)] truncate">
-                    {isId ? 'Komunitas Padel' : 'Padel Community'}
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] leading-none text-[var(--primary)] truncate">
+                    {isId ? 'Manajer Turnamen' : 'Tournament Manager'}
                   </p>
                 )}
               </div>
@@ -163,7 +188,4 @@ export default function AppShell({
       <SettingsModal />
     </div>
   );
-
-  if (publicMode) return shellContent;
-  return <LoginGate>{shellContent}</LoginGate>;
 }

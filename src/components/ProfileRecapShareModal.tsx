@@ -83,7 +83,7 @@ export default function ProfileRecapShareModal({
     if (!canvasRef.current) return;
     renderProfileRecapCanvas(canvasRef.current, stats, selectedTemplate, {
       aspectRatio,
-      title: customTitle.trim() || 'MC PADEL RECAP',
+      title: customTitle.trim() || 'COURTPLAY RECAP',
       subtitle: customSubtitle.trim() || stats.periodLabel,
       enabledMetrics,
       photoDataUrl,
@@ -120,7 +120,7 @@ export default function ProfileRecapShareModal({
 
   const getFilename = () => {
     const slug = stats.periodLabel.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'recap';
-    return `mcpadel_recap_${slug}_${aspectRatio.replace(':', 'x')}.png`;
+    return `courtplay_recap_${slug}_${aspectRatio.replace(':', 'x')}.png`;
   };
 
   const handleDownload = () => {
@@ -146,7 +146,7 @@ export default function ProfileRecapShareModal({
         if (!navigator.canShare || navigator.canShare({ files: [file] })) {
           await navigator.share({
             files: [file],
-            title: `MC Padel Recap · ${stats.periodLabel}`,
+            title: `CourtPlay Recap · ${stats.periodLabel}`,
           });
           return;
         }
@@ -266,7 +266,7 @@ export default function ProfileRecapShareModal({
                 }}
                 className={`rounded-xl px-2 py-2 text-[11px] font-bold transition ${
                   aspectRatio === r.id
-                    ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                    ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                     : 'border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] text-[var(--text-secondary)]'
                 }`}
               >
@@ -292,7 +292,7 @@ export default function ProfileRecapShareModal({
                 }}
                 className={`shrink-0 rounded-xl px-3 py-2 text-xs font-bold transition ${
                   templateIdx === idx
-                    ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                    ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                     : 'border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] text-[var(--text-secondary)]'
                 }`}
               >
@@ -370,7 +370,7 @@ export default function ProfileRecapShareModal({
                   onClick={() => toggleMetric(chip.key)}
                   className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition ${
                     active
-                      ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                      ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                       : 'border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] text-[var(--text-muted)]'
                   }`}
                 >
@@ -442,7 +442,7 @@ export default function ProfileRecapShareModal({
           <button
             type="button"
             onClick={handleShare}
-            className="flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--primary)] py-3 text-xs font-bold text-[#F7F2E7] shadow-sm active:scale-95 transition"
+            className="flex items-center justify-center gap-1.5 rounded-2xl bg-[var(--primary)] py-3 text-xs font-bold text-[var(--primary-fg)] shadow-sm active:scale-95 transition"
           >
             <Share2 className="h-4 w-4" />
             {isId ? 'Bagikan ke IG' : 'Share to IG'}

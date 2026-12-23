@@ -1,17 +1,16 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AppSettings, Tournament, UserProfile } from '@/types/tournament';
+import { AppSettings, AuthUser, Tournament, UserProfile } from '@/types/tournament';
 import {
+  clearLocalUserData,
   DEFAULT_PROFILE,
   DEFAULT_SETTINGS,
   generateShortCode,
-  loadAuth,
   loadPendingDeletes,
   loadProfile,
   loadSettings,
   loadTournaments,
-  saveAuth,
   savePendingDeletes,
   saveProfile,
   saveSettings,
@@ -20,15 +19,22 @@ import {
 } from '@/lib/storage';
 import { uid } from '@/lib/matchmaker';
 
+interface AuthActionResult {
+  ok: boolean;
+  error?: string;
+}
+
 interface AppContextValue {
   tournaments: Tournament[];
   settings: AppSettings;
   profile: UserProfile;
+  user: AuthUser | null;
   hydrated: boolean;
   dbConnected: boolean;
   isAuthenticated: boolean;
-  login: (username: string, password: string) => boolean;
-  logout: () => void;
+  login: (email: string, password: string) => Promise<AuthActionResult>;
+  register: (name: string, email: string, password: string) => Promise<AuthActionResult>;
+  logout: () => Promise<void>;
   addTournament: (t: Tournament) => void;
   updateTournament: (id: string, updater: (prev: Tournament) => Tournament) => void;
   replaceTournamentLocal: (t: Tournament) => void;
@@ -51,16 +57,49 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [dbConnected, setDbConnected] = useState(false);
   const dbConnectedRef = useRef(false);
   const tournamentsRef = useRef<Tournament[]>([]);
   const [openSettings, setOpenSettings] = useState(false);
 
+  const isAuthenticated = Boolean(user);
+
+  const applyUserToProfile = useCallback((nextUser: AuthUser | null) => {
+    if (!nextUser) {
+      setProfile(DEFAULT_PROFILE);
+      return;
+    }
+    const existing = loadProfile();
+    const merged: UserProfile = {
+      ...existing,
+      name: nextUser.name || existing.name,
+      email: nextUser.email || existing.email,
+      username: nextUser.email ? nextUser.email.split('@')[0] : existing.username,
+      tier: 'PRO',
+    };
+    setProfile(merged);
+    saveProfile(merged);
+  }, []);
+
+  const syncDelete = useCallback((id: string) => {
+    savePendingDeletes([...loadPendingDeletes(), id]);
+    fetch(`/api/tournaments/${id}`, { method: 'DELETE', keepalive: true })
+      .then((res) => {
+        if (res.ok || res.status === 404) {
+          savePendingDeletes(loadPendingDeletes().filter((x) => x !== id));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const refreshTournaments = useCallback(async () => {
     try {
       const res = await fetch('/api/tournaments', { cache: 'no-store' });
+      if (res.status === 401) {
+        return;
+      }
       const data = res.ok ? await res.json() : null;
       if (data && data.configured) {
         dbConnectedRef.current = true;
@@ -89,25 +128,58 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           saveTournaments(merged);
           setTournaments(merged);
         }
+      } else if (data && Array.isArray(data.tournaments)) {
+        const merged = data.tournaments as Tournament[];
+        tournamentsRef.current = merged;
+        saveTournaments(merged);
+        setTournaments(merged);
       }
       loadPendingDeletes().forEach((id) => syncDelete(id));
     } catch {
       // Fallback silently to localStorage
     }
-  }, []);
+  }, [syncDelete]);
 
   useEffect(() => {
-    const localList = loadTournaments();
-    tournamentsRef.current = localList;
-    setTournaments(localList);
     const loadedSettings = loadSettings();
     setSettings(loadedSettings);
     setProfile(loadProfile());
-    setIsAuthenticated(loadAuth());
-    setHydrated(true);
 
-    refreshTournaments();
-  }, [refreshTournaments]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/auth/me', { cache: 'no-store' });
+        if (cancelled) return;
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          const authedUser = (data?.user as AuthUser | undefined) ?? null;
+          setUser(authedUser);
+          if (authedUser) {
+            applyUserToProfile(authedUser);
+            const localList = loadTournaments();
+            tournamentsRef.current = localList;
+            setTournaments(localList);
+            await refreshTournaments();
+          } else {
+            tournamentsRef.current = [];
+            setTournaments([]);
+          }
+        } else {
+          setUser(null);
+          tournamentsRef.current = [];
+          setTournaments([]);
+        }
+      } catch {
+        setUser(null);
+      } finally {
+        if (!cancelled) setHydrated(true);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [applyUserToProfile, refreshTournaments]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -115,18 +187,93 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.lang = settings.language;
   }, [settings.theme, settings.language, hydrated]);
 
-  const login = (username: string, password: string): boolean => {
-    if (username.trim().toLowerCase() === 'zhorif' && password === 'zhorif') {
-      setIsAuthenticated(true);
-      saveAuth(true);
-      return true;
+  const login = async (email: string, password: string): Promise<AuthActionResult> => {
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.user) {
+        return {
+          ok: false,
+          error:
+            data?.error ||
+            (settings.language === 'id'
+              ? 'Email atau kata sandi salah.'
+              : 'Invalid email or password.'),
+        };
+      }
+      clearLocalUserData();
+      tournamentsRef.current = [];
+      setTournaments([]);
+      setUser(data.user as AuthUser);
+      applyUserToProfile(data.user as AuthUser);
+      await refreshTournaments();
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error:
+          settings.language === 'id'
+            ? 'Gagal terhubung ke server. Coba lagi.'
+            : 'Unable to reach server. Please try again.',
+      };
     }
-    return false;
   };
 
-  const logout = () => {
-    setIsAuthenticated(false);
-    saveAuth(false);
+  const register = async (
+    name: string,
+    email: string,
+    password: string
+  ): Promise<AuthActionResult> => {
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.user) {
+        return {
+          ok: false,
+          error:
+            data?.error ||
+            (settings.language === 'id'
+              ? 'Pendaftaran gagal. Periksa kembali data kamu.'
+              : 'Registration failed. Please check your details.'),
+        };
+      }
+      clearLocalUserData();
+      tournamentsRef.current = [];
+      setTournaments([]);
+      setUser(data.user as AuthUser);
+      applyUserToProfile(data.user as AuthUser);
+      await refreshTournaments();
+      return { ok: true };
+    } catch {
+      return {
+        ok: false,
+        error:
+          settings.language === 'id'
+            ? 'Gagal terhubung ke server. Coba lagi.'
+            : 'Unable to reach server. Please try again.',
+      };
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // ignore network error on logout
+    }
+    clearLocalUserData();
+    tournamentsRef.current = [];
+    setTournaments([]);
+    setUser(null);
+    setProfile(DEFAULT_PROFILE);
   };
 
   const persistTournaments = (next: Tournament[]) => {
@@ -176,22 +323,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   };
 
-  const syncDelete = (id: string) => {
-    // Track as pending until the server confirms, so failed deletes are retried
-    savePendingDeletes([...loadPendingDeletes(), id]);
-    fetch(`/api/tournaments/${id}`, { method: 'DELETE', keepalive: true })
-      .then((res) => {
-        if (res.ok) savePendingDeletes(loadPendingDeletes().filter((x) => x !== id));
-      })
-      .catch(() => {});
-  };
-
   const addTournament = (t: Tournament) => {
-    const next = [t, ...tournamentsRef.current.filter((item) => item.id !== t.id)];
+    const withDefaults: Tournament = {
+      ...t,
+      sport: t.sport || 'padel',
+      ownerId: user?.id || t.ownerId,
+    };
+    const next = [withDefaults, ...tournamentsRef.current.filter((item) => item.id !== withDefaults.id)];
     tournamentsRef.current = next;
     saveTournaments(next);
     setTournaments(next);
-    syncUpsert(t);
+    syncUpsert(withDefaults);
   };
 
   const updateTournament = (id: string, updater: (prev: Tournament) => Tournament) => {
@@ -278,6 +420,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ...src,
       id: generateShortCode(6),
       adminKey: generateShortCode(6),
+      sport: src.sport || 'padel',
+      ownerId: user?.id || src.ownerId,
       name: resolvedName,
       status: 'active',
       date: now,
@@ -301,7 +445,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         {
           id: uid('log'),
           timestamp: now,
-          message: `Duplicated from "${src.name}" in MC Padel v2.0.0.`,
+          message: `Duplicated from "${src.name}" in CourtPlay.`,
         },
       ],
     };
@@ -347,10 +491,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         tournaments,
         settings,
         profile,
+        user,
         hydrated,
         dbConnected,
         isAuthenticated,
         login,
+        register,
         logout,
         addTournament,
         updateTournament,

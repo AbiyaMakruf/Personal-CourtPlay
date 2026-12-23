@@ -13,14 +13,14 @@ interface SpinWheelModalProps {
 }
 
 const SLICE_COLORS = [
-  '#6B1D26',
-  '#C9A461',
-  '#4E1219',
-  '#D8B87E',
-  '#8C2B37',
-  '#A67C3B',
-  '#2A1215',
-  '#E6D9C2',
+  '#0C0C0C',
+  '#A3CE14',
+  '#1C1C1C',
+  '#D7F462',
+  '#4C6311',
+  '#5F7D0E',
+  '#292929',
+  '#F4FDCA',
 ];
 
 export default function SpinWheelModal({
@@ -153,13 +153,13 @@ export default function SpinWheelModal({
                       <path
                         d={`M 120 120 L ${start.x} ${start.y} A 114 114 0 ${largeArc} 0 ${end.x} ${end.y} Z`}
                         fill={color}
-                        stroke="#F7F2E7"
+                        stroke="#0C0C0C"
                         strokeWidth="1.5"
                       />
                       <text
                         x={textPos.x}
                         y={textPos.y}
-                        fill={isLight ? '#2A1215' : '#F7F2E7'}
+                        fill={isLight ? '#0C0C0C' : '#F5F7F2'}
                         fontSize="10"
                         fontWeight="bold"
                         textAnchor="middle"
@@ -171,7 +171,7 @@ export default function SpinWheelModal({
                     </g>
                   );
                 })}
-                <circle cx="120" cy="120" r="18" fill="#F7F2E7" stroke="#6B1D26" strokeWidth="4" />
+                <circle cx="120" cy="120" r="18" fill="#0C0C0C" stroke="#A3CE14" strokeWidth="4" />
               </svg>
             </div>
 
@@ -186,7 +186,7 @@ export default function SpinWheelModal({
               type="button"
               onClick={handleSpin}
               disabled={spinning || validOptions.length < 2}
-              className="mt-4 w-full rounded-2xl bg-[var(--primary)] py-3.5 text-sm font-extrabold text-[#F7F2E7] shadow-md hover:bg-[var(--primary-hover)] disabled:opacity-50"
+              className="mt-4 w-full rounded-2xl bg-[var(--primary)] py-3.5 text-sm font-extrabold text-[var(--primary-fg)] shadow-md hover:bg-[var(--primary-hover)] disabled:opacity-50"
             >
               {spinning
                 ? isId
@@ -215,7 +215,7 @@ export default function SpinWheelModal({
               <button
                 type="button"
                 onClick={handleAddOption}
-                className="rounded-xl bg-[var(--primary)] px-3.5 text-[#F7F2E7]"
+                className="rounded-xl bg-[var(--primary)] px-3.5 text-[var(--primary-fg)]"
               >
                 <Plus className="h-4 w-4" />
               </button>

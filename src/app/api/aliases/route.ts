@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getCurrentUser } from '@/lib/auth';
 import { ensureSchema, getSqlClient, isDbConfigured } from '@/lib/db';
 
-async function listAliasesMap(): Promise<Record<string, string>> {
+async function listAliasesMap(userId: string): Promise<Record<string, string>> {
   await ensureSchema();
   const sql = getSqlClient();
   const rows = await sql`
     SELECT alias, canonical FROM player_aliases
+    WHERE user_id = ${userId}
     ORDER BY alias ASC
   `;
   const aliases: Record<string, string> = {};
@@ -18,11 +20,16 @@ async function listAliasesMap(): Promise<Record<string, string>> {
 }
 
 export async function GET() {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   if (!isDbConfigured()) {
     return NextResponse.json({ configured: false, aliases: {} });
   }
   try {
-    const aliases = await listAliasesMap();
+    const aliases = await listAliasesMap(user.id);
     return NextResponse.json(
       { configured: true, aliases },
       { headers: { 'Cache-Control': 'no-store, max-age=0' } }
@@ -34,6 +41,11 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   if (!isDbConfigured()) {
     return NextResponse.json({ configured: false, aliases: {} });
   }
@@ -55,18 +67,18 @@ export async function PUT(req: NextRequest) {
     await sql`
       UPDATE player_aliases
       SET canonical = ${canonical}, updated_at = NOW()
-      WHERE LOWER(canonical) = ${aliasKey}
+      WHERE user_id = ${user.id} AND LOWER(canonical) = ${aliasKey}
     `;
 
     await sql`
-      INSERT INTO player_aliases (alias, canonical, updated_at)
-      VALUES (${aliasKey}, ${canonical}, NOW())
-      ON CONFLICT (alias) DO UPDATE SET
+      INSERT INTO player_aliases (user_id, alias, canonical, updated_at)
+      VALUES (${user.id}, ${aliasKey}, ${canonical}, NOW())
+      ON CONFLICT (user_id, alias) DO UPDATE SET
         canonical = EXCLUDED.canonical,
         updated_at = NOW()
     `;
 
-    const aliases = await listAliasesMap();
+    const aliases = await listAliasesMap(user.id);
     return NextResponse.json({ configured: true, aliases });
   } catch (err) {
     console.error('PUT /api/aliases error:', err);
@@ -75,6 +87,11 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   if (!isDbConfigured()) {
     return NextResponse.json({ configured: false, aliases: {} });
   }
@@ -86,8 +103,11 @@ export async function DELETE(req: NextRequest) {
     }
     await ensureSchema();
     const sql = getSqlClient();
-    await sql`DELETE FROM player_aliases WHERE alias = ${aliasKey}`;
-    const aliases = await listAliasesMap();
+    await sql`
+      DELETE FROM player_aliases
+      WHERE user_id = ${user.id} AND alias = ${aliasKey}
+    `;
+    const aliases = await listAliasesMap(user.id);
     return NextResponse.json({ configured: true, aliases });
   } catch (err) {
     console.error('DELETE /api/aliases error:', err);

@@ -1,11 +1,17 @@
 import { NextResponse } from 'next/server';
 import { list } from '@vercel/blob';
+import { getCurrentUser } from '@/lib/auth';
 import { ensureSchema, getSqlClient, isDbConfigured } from '@/lib/db';
 
 const BLOB_LIMIT_BYTES = 1024 * 1024 * 1024; // 1 GB (Vercel Blob Hobby quota)
 const DB_LIMIT_BYTES = 512 * 1024 * 1024; // 512 MB (Neon Free tier quota)
 
 export async function GET() {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const blobConfigured = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
   const dbConfigured = isDbConfigured();
 
@@ -39,7 +45,10 @@ export async function GET() {
     try {
       await ensureSchema();
       const sql = getSqlClient();
-      const [tCountRow] = await sql`SELECT COUNT(*)::int AS cnt FROM tournaments`;
+      const [tCountRow] = await sql`
+        SELECT COUNT(*)::int AS cnt FROM tournaments
+        WHERE user_id = ${user.id}
+      `;
       dbTournamentCount = Number(tCountRow?.cnt || 0);
 
       try {

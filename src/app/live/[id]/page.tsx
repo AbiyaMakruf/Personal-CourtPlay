@@ -12,17 +12,13 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
   ChevronUp,
-  ExternalLink,
   EyeOff,
   Info,
-  Instagram,
   Layers,
   LayoutList,
   MapPin,
-  MessageCircle,
   RefreshCw,
   Trophy,
-  Users,
 } from 'lucide-react';
 import AppShell from '@/components/AppShell';
 import PhotoLightboxModal from '@/components/PhotoLightboxModal';
@@ -106,12 +102,12 @@ function LiveTournamentContent() {
       fetchLatestTournament(true);
     };
     document.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('mcpadel:refresh', handlePullRefresh);
+    window.addEventListener('courtplay:refresh', handlePullRefresh);
 
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('mcpadel:refresh', handlePullRefresh);
+      window.removeEventListener('courtplay:refresh', handlePullRefresh);
     };
   }, [fetchLatestTournament]);
 
@@ -138,7 +134,7 @@ function LiveTournamentContent() {
     : isId
     ? 'Skor Langsung'
     : 'Live Score';
-  const introTournamentName = tournament?.name || 'MC Padel Live';
+  const introTournamentName = tournament?.name || 'CourtPlay Live';
   const introLocation = tournament?.location || '';
   const introStatus = tournament?.status === 'finished' ? 'finished' : 'active';
 
@@ -159,7 +155,7 @@ function LiveTournamentContent() {
     return (
       <>
         {introOverlay}
-        <AppShell title="MC Padel Live" publicMode hideBottomNav>
+        <AppShell title="CourtPlay Live" publicMode hideBottomNav>
           <div className="h-40 rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] animate-pulse" />
         </AppShell>
       </>
@@ -170,20 +166,20 @@ function LiveTournamentContent() {
     return (
       <>
         {introOverlay}
-        <AppShell title="MC Padel Live" publicMode hideBottomNav>
+        <AppShell title="CourtPlay Live" publicMode hideBottomNav>
           <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-8 text-center space-y-2">
             <img
-              src="/logo.jpeg"
-              alt="MC Padel"
-              className="mx-auto h-14 w-14 rounded-full object-cover ring-2 ring-[var(--gold)]"
+              src="/brand/logo-mark.png"
+              alt="CourtPlay"
+              className="mx-auto h-14 w-14 rounded-2xl object-contain bg-[var(--bg-elevated)] p-2 ring-2 ring-[var(--gold)]"
             />
             <h1 className="font-display text-lg font-bold text-[var(--primary)]">
               {isId ? 'Live Match Tidak Ditemukan' : 'Live Match Not Found'}
             </h1>
             <p className="text-xs text-[var(--text-secondary)]">
               {isId
-                ? 'Pastikan Anda membuka link live terbaru yang dibagikan oleh organizer MC Padel.'
-                : 'Please make sure you opened the latest live link shared by the MC Padel organizer.'}
+                ? 'Pastikan Anda membuka link live terbaru yang dibagikan oleh organizer CourtPlay.'
+                : 'Please make sure you opened the latest live link shared by the CourtPlay organizer.'}
             </p>
           </div>
         </AppShell>
@@ -235,7 +231,7 @@ function LiveTournamentContent() {
       {tab !== 'docs' && (
         <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-4 shadow-xs space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-3 py-1 text-xs font-bold text-[#F7F2E7]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-3 py-1 text-xs font-bold text-[var(--primary-fg)]">
               <Trophy className="h-3.5 w-3.5 text-[var(--gold)]" />
               {formatDef.name}
             </span>
@@ -355,7 +351,7 @@ function LiveTournamentContent() {
                       }}
                       className={`shrink-0 flex items-center gap-1 rounded-2xl px-4 py-2 text-xs font-extrabold transition ${
                         selectedRoundIdx === idx
-                          ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                          ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                           : 'border border-[var(--border-warm)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                       }`}
                     >
@@ -455,7 +451,7 @@ function LiveTournamentContent() {
                             <span
                               className={`flex h-9 min-w-[2.1rem] items-center justify-center rounded-xl px-1.5 ${
                                 aWon
-                                  ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                                  ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                                   : 'bg-[var(--bg-elevated)]'
                               }`}
                             >
@@ -465,7 +461,7 @@ function LiveTournamentContent() {
                             <span
                               className={`flex h-9 min-w-[2.1rem] items-center justify-center rounded-xl px-1.5 ${
                                 bWon
-                                  ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                                  ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                                   : 'bg-[var(--bg-elevated)]'
                               }`}
                             >
@@ -626,7 +622,7 @@ function LiveTournamentContent() {
                                   <span
                                     className={`flex h-9 min-w-[2.1rem] items-center justify-center rounded-xl px-1.5 ${
                                       aWon
-                                        ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                                        ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                                         : 'bg-[var(--bg-elevated)]'
                                     }`}
                                   >
@@ -636,7 +632,7 @@ function LiveTournamentContent() {
                                   <span
                                     className={`flex h-9 min-w-[2.1rem] items-center justify-center rounded-xl px-1.5 ${
                                       bWon
-                                        ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                                        ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                                         : 'bg-[var(--bg-elevated)]'
                                     }`}
                                   >
@@ -902,78 +898,6 @@ function LiveTournamentContent() {
         </div>
       )}
 
-      {/* MC Padel Community Links (only shown on Documentation tab) */}
-      {tab === 'docs' && (
-        <section className="mb-24 rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] p-4 shadow-xs space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h3 className="font-display text-sm font-extrabold text-[var(--primary)]">
-                {isId ? 'Gabung Komunitas MC Padel' : 'Join MC Padel Community'}
-              </h3>
-              <p className="text-[11px] text-[var(--text-secondary)]">
-                {isId
-                  ? 'Gabung mabar rutin, info turnamen & update komunitas MC Padel'
-                  : 'Join weekly mabar sessions, tournaments & MC Padel community updates'}
-              </p>
-            </div>
-            <img
-              src="/logo.jpeg"
-              alt="MC Padel"
-              className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-[var(--gold)]"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <a
-              href="https://reclub.co/clubs/@mc-padel-2"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-3.5 py-2.5 text-xs font-bold text-[var(--text-primary)] transition hover:border-[var(--primary)] hover:bg-[var(--bg-elevated)]"
-            >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--primary)]">
-                  <Users className="h-4 w-4" />
-                </span>
-                <span className="truncate">Reclub · @mc-padel-2</span>
-              </span>
-              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-            </a>
-
-            <a
-              href="https://chat.whatsapp.com/HZ9QaFfHB3B8Y0kssdcsFJ?mode=gi_t"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-3.5 py-2.5 text-xs font-bold text-[var(--text-primary)] transition hover:border-[var(--primary)] hover:bg-[var(--bg-elevated)]"
-            >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--success-soft)] text-[var(--success)]">
-                  <MessageCircle className="h-4 w-4" />
-                </span>
-                <span className="truncate">
-                  {isId ? 'Grup WhatsApp · MC Padel' : 'WhatsApp Group · MC Padel'}
-                </span>
-              </span>
-              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-            </a>
-
-            <a
-              href="https://www.instagram.com/mcpadelbandung"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-3.5 py-2.5 text-xs font-bold text-[var(--text-primary)] transition hover:border-[var(--primary)] hover:bg-[var(--bg-elevated)]"
-            >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--gold-soft)] text-[var(--primary)]">
-                  <Instagram className="h-4 w-4" />
-                </span>
-                <span className="truncate">Instagram · @mcpadelbandung</span>
-              </span>
-              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-            </a>
-          </div>
-        </section>
-      )}
-
       {/* Read-only Bottom Tabs */}
       <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-[var(--border-warm)] bg-[var(--bg-surface)]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto grid h-16 max-w-2xl grid-cols-3 gap-1.5 px-3 py-1.5">
@@ -982,7 +906,7 @@ function LiveTournamentContent() {
             onClick={() => setTab('rounds')}
             className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl px-2 text-[10px] font-extrabold transition ${
               tab === 'rounds'
-                ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                 : 'text-[var(--text-secondary)]'
             }`}
           >
@@ -994,7 +918,7 @@ function LiveTournamentContent() {
             onClick={() => setTab('leaderboard')}
             className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl px-2 text-[10px] font-extrabold transition ${
               tab === 'leaderboard'
-                ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                 : 'text-[var(--text-secondary)]'
             }`}
           >
@@ -1006,7 +930,7 @@ function LiveTournamentContent() {
             onClick={() => setTab('docs')}
             className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl px-2 text-[10px] font-extrabold transition ${
               tab === 'docs'
-                ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                 : 'text-[var(--text-secondary)]'
             }`}
           >
@@ -1016,7 +940,7 @@ function LiveTournamentContent() {
                 <span
                   className={`rounded-full px-1.5 text-[9px] font-extrabold ${
                     tab === 'docs'
-                      ? 'bg-[#F7F2E7] text-[var(--primary)]'
+                      ? 'bg-[var(--primary-fg)] text-[var(--primary)]'
                       : 'bg-[var(--gold-soft)] text-[var(--primary)]'
                   }`}
                 >
@@ -1059,7 +983,7 @@ export default function LiveTournamentPage() {
   return (
     <Suspense
       fallback={
-        <AppShell title="MC Padel Live" publicMode hideBottomNav>
+        <AppShell title="CourtPlay Live" publicMode hideBottomNav>
           <div className="h-40 rounded-3xl border border-[var(--border-warm)] bg-[var(--bg-surface)] animate-pulse" />
         </AppShell>
       }

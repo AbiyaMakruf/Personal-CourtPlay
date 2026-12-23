@@ -216,7 +216,7 @@ export default function MatchTypePicker({ value, onChange }: MatchTypePickerProp
                           <span
                             className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${
                               isSelected
-                                ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                                ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                                 : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
                             }`}
                           >

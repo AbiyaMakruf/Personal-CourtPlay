@@ -199,8 +199,8 @@ export default function StatsPage() {
   useEffect(() => {
     loadAliases();
     const handleRefresh = () => loadAliases();
-    window.addEventListener('mcpadel:refresh', handleRefresh);
-    return () => window.removeEventListener('mcpadel:refresh', handleRefresh);
+    window.addEventListener('courtplay:refresh', handleRefresh);
+    return () => window.removeEventListener('courtplay:refresh', handleRefresh);
   }, [loadAliases]);
 
   const stats = useMemo(
@@ -664,7 +664,7 @@ export default function StatsPage() {
                           type="button"
                           disabled={aliasSaving}
                           onClick={() => handleAddAlias(s.alias, s.canonical)}
-                          className="shrink-0 rounded-lg bg-[var(--primary)] px-2.5 py-1 text-[10px] font-bold text-[#F7F2E7] disabled:opacity-50"
+                          className="shrink-0 rounded-lg bg-[var(--primary)] px-2.5 py-1 text-[10px] font-bold text-[var(--primary-fg)] disabled:opacity-50"
                         >
                           {isId ? 'Gabung' : 'Merge'}
                         </button>
@@ -720,7 +720,7 @@ export default function StatsPage() {
                     aliasSource.toLowerCase() === aliasCanonical.toLowerCase()
                   }
                   onClick={() => handleAddAlias(aliasSource, aliasCanonical)}
-                  className="w-full rounded-xl bg-[var(--primary)] py-2 text-xs font-bold text-[#F7F2E7] disabled:opacity-45"
+                  className="w-full rounded-xl bg-[var(--primary)] py-2 text-xs font-bold text-[var(--primary-fg)] disabled:opacity-45"
                 >
                   {isId ? 'Gabungkan Nama' : 'Merge Names'}
                 </button>

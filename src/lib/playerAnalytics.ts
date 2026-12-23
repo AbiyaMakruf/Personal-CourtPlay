@@ -3,7 +3,7 @@ import { Tournament } from '@/types/tournament';
 
 export type PlayerAliasMap = Record<string, string>;
 
-export const PLAYER_ALIASES_STORAGE_KEY = 'mcpadel_player_aliases';
+export const PLAYER_ALIASES_STORAGE_KEY = 'courtplay_player_aliases';
 
 export function resolveCanonicalName(rawName: string, aliases: PlayerAliasMap): string {
   let current = rawName.trim();

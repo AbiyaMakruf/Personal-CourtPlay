@@ -270,7 +270,7 @@ export default function AssignTeamsModal({
                       return (
                         <div
                           key={slotPos}
-                          className="flex items-center justify-between gap-1.5 rounded-xl bg-[var(--primary)] px-2.5 py-2 text-xs font-bold text-[#F7F2E7]"
+                          className="flex items-center justify-between gap-1.5 rounded-xl bg-[var(--primary)] px-2.5 py-2 text-xs font-bold text-[var(--primary-fg)]"
                         >
                           <span className="truncate">{memberName}</span>
                           <button
@@ -388,7 +388,7 @@ export default function AssignTeamsModal({
               type="button"
               disabled={!canImport}
               onClick={handleConfirm}
-              className="rounded-xl bg-[var(--primary)] py-3 text-xs font-extrabold text-[#F7F2E7] disabled:opacity-45 active:scale-[0.99] transition"
+              className="rounded-xl bg-[var(--primary)] py-3 text-xs font-extrabold text-[var(--primary-fg)] disabled:opacity-45 active:scale-[0.99] transition"
             >
               {isId
                 ? `Impor Tim (${completeTeams.length})`

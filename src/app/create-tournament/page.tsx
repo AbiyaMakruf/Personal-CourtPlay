@@ -52,7 +52,7 @@ export default function CreateTournamentPage() {
   const { addTournament, profile, haptic, settings } = useApp();
   const isId = settings.language === 'id';
 
-  const [name, setName] = useState('MC Padel Session');
+  const [name, setName] = useState('CourtPlay Session');
   const [format, setFormat] = useState<TournamentFormatId>('americano');
   const [date, setDate] = useState(() => {
     const d = new Date();
@@ -333,6 +333,7 @@ export default function CreateTournamentPage() {
       id: generateShortCode(6),
       adminKey: generateShortCode(6),
       name: name.trim(),
+      sport: 'padel',
       format,
       date: isoDate,
       location: location.trim() || undefined,
@@ -396,7 +397,7 @@ export default function CreateTournamentPage() {
     draftTournament.logs.push({
       id: uid('log'),
       timestamp: now,
-      message: `Tournament created (${formatDef.name}). ${normalizedParticipants.length} participant(s), ${courts.length} court(s), and ${rounds.length} round(s) in MC Padel v2.0.0.`,
+      message: `Tournament created (${formatDef.name}). ${normalizedParticipants.length} participant(s), ${courts.length} court(s), and ${rounds.length} round(s) in CourtPlay v2.0.0.`,
     });
 
     addTournament(draftTournament);
@@ -423,8 +424,8 @@ export default function CreateTournamentPage() {
                 onChange={(e) => setName(e.target.value)}
                 placeholder={
                   isId
-                    ? 'mis. MC Padel Minggu Americano'
-                    : 'e.g. MC Padel Sunday Americano'
+                    ? 'mis. CourtPlay Minggu Americano'
+                    : 'e.g. CourtPlay Sunday Americano'
                 }
                 className="w-full min-w-0 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-3.5 py-3 pr-10 text-sm font-semibold outline-none focus:border-[var(--primary)]"
               />
@@ -525,7 +526,7 @@ export default function CreateTournamentPage() {
                     setCourtCount(next);
                     syncKothPoints(next);
                   }}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--primary)] text-[#F7F2E7]"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--primary)] text-[var(--primary-fg)]"
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -644,7 +645,7 @@ export default function CreateTournamentPage() {
                           target: Math.min(12, normalScoringRule.target + 1),
                         });
                       }}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)] text-[#F7F2E7] active:scale-95 transition"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)] text-[var(--primary-fg)] active:scale-95 transition"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -742,7 +743,7 @@ export default function CreateTournamentPage() {
                   haptic();
                   setShowMexicanoInfo(true);
                 }}
-                className="flex h-4 w-4 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[#F7F2E7] transition"
+                className="flex h-4 w-4 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-fg)] transition"
               >
                 <Info className="h-3 w-3" />
               </button>
@@ -981,7 +982,7 @@ export default function CreateTournamentPage() {
                   }}
                   className={`rounded-xl py-2 text-xs font-bold capitalize border ${
                     customParticipantType === pt
-                      ? 'border-[var(--primary)] bg-[var(--primary)] text-[#F7F2E7]'
+                      ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-fg)]'
                       : 'border-[var(--border-warm)] bg-[var(--bg-surface-soft)]'
                   }`}
                 >
@@ -1087,7 +1088,7 @@ export default function CreateTournamentPage() {
                     onClick={() => setSelectedGroupId(g.id)}
                     className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                       selectedGroupId === g.id
-                        ? 'bg-[var(--primary)] text-[#F7F2E7]'
+                        ? 'bg-[var(--primary)] text-[var(--primary-fg)]'
                         : 'border border-[var(--border-warm)] bg-[var(--bg-surface-soft)]'
                     }`}
                   >
@@ -1146,7 +1147,7 @@ export default function CreateTournamentPage() {
             <button
               type="button"
               onClick={handleAddParticipant}
-              className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--primary)] text-[#F7F2E7] hover:bg-[var(--primary-hover)]"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--primary)] text-[var(--primary-fg)] hover:bg-[var(--primary-hover)]"
             >
               <Plus className="h-5 w-5" />
             </button>
@@ -1198,7 +1199,7 @@ export default function CreateTournamentPage() {
                       }
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${
                         p.isGuest
-                          ? 'bg-[var(--gold)] text-[#2A1215]'
+                          ? 'bg-[var(--gold)] text-[#0C0C0C]'
                           : 'border border-[var(--border-warm)] text-[var(--text-muted)]'
                       }`}
                     >
@@ -1516,7 +1517,7 @@ export default function CreateTournamentPage() {
                       haptic();
                       setShowTiebreakInfo(true);
                     }}
-                    className="flex h-4 w-4 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[#F7F2E7] transition"
+                    className="flex h-4 w-4 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-fg)] transition"
                   >
                     <Info className="h-3 w-3" />
                   </button>
@@ -1587,7 +1588,7 @@ export default function CreateTournamentPage() {
         {/* Submit CTA */}
         <button
           type="submit"
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] py-4 text-base font-extrabold text-[#F7F2E7] shadow-lg hover:bg-[var(--primary-hover)] transition"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--primary)] py-4 text-base font-extrabold text-[var(--primary-fg)] shadow-lg hover:bg-[var(--primary-hover)] transition"
         >
           {isId ? 'Buat Turnamen' : 'Create Tournament'}
         </button>
@@ -1751,7 +1752,7 @@ export default function CreateTournamentPage() {
                       setReclubLoading(false);
                     }
                   }}
-                  className="w-full rounded-2xl bg-[var(--primary)] py-3 text-xs font-bold text-[#F7F2E7] disabled:opacity-50"
+                  className="w-full rounded-2xl bg-[var(--primary)] py-3 text-xs font-bold text-[var(--primary-fg)] disabled:opacity-50"
                 >
                   {reclubLoading
                     ? isId
@@ -1824,7 +1825,7 @@ export default function CreateTournamentPage() {
                         setReclubResult(null);
                         setAlertModal(null);
                       }}
-                      className="w-full rounded-xl bg-[var(--gold)] py-2.5 text-xs font-extrabold text-[#2A1215]"
+                      className="w-full rounded-xl bg-[var(--gold)] py-2.5 text-xs font-extrabold text-[#0C0C0C]"
                     >
                       {isTeamMode
                         ? isId
@@ -1864,7 +1865,7 @@ export default function CreateTournamentPage() {
                 <button
                   type="button"
                   onClick={handleBulkImport}
-                  className="w-full rounded-2xl bg-[var(--primary)] py-3 text-sm font-bold text-[#F7F2E7]"
+                  className="w-full rounded-2xl bg-[var(--primary)] py-3 text-sm font-bold text-[var(--primary-fg)]"
                 >
                   {isId ? 'Impor Peserta' : 'Import Participants'}
                 </button>
@@ -1979,7 +1980,7 @@ export default function CreateTournamentPage() {
                   );
                   setEditingParticipant(null);
                 }}
-                className="rounded-xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[#F7F2E7] disabled:opacity-50"
+                className="rounded-xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[var(--primary-fg)] disabled:opacity-50"
               >
                 {isId ? 'Simpan' : 'Save'}
               </button>
@@ -2036,7 +2037,7 @@ export default function CreateTournamentPage() {
                   setAlertModal(null);
                   setPendingModeSwitch(null);
                 }}
-                className="rounded-xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[#F7F2E7]"
+                className="rounded-xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[var(--primary-fg)]"
               >
                 {isId ? 'Ganti & Kosongkan' : 'Switch & Clear'}
               </button>
@@ -2071,7 +2072,7 @@ export default function CreateTournamentPage() {
             <button
               type="button"
               onClick={() => setAlertModal(null)}
-              className="w-full rounded-2xl bg-[var(--primary)] py-3 text-sm font-bold text-[#F7F2E7] shadow-md active:scale-95 transition"
+              className="w-full rounded-2xl bg-[var(--primary)] py-3 text-sm font-bold text-[var(--primary-fg)] shadow-md active:scale-95 transition"
             >
               {isId ? 'OK, Mengerti' : 'OK, Got it'}
             </button>
@@ -2168,7 +2169,7 @@ export default function CreateTournamentPage() {
             <button
               type="button"
               onClick={() => setShowTiebreakInfo(false)}
-              className="w-full rounded-2xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[#F7F2E7]"
+              className="w-full rounded-2xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[var(--primary-fg)]"
             >
               {isId ? 'Mengerti' : 'Got it'}
             </button>
@@ -2258,7 +2259,7 @@ export default function CreateTournamentPage() {
             <button
               type="button"
               onClick={() => setShowMexicanoInfo(false)}
-              className="w-full rounded-2xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[#F7F2E7]"
+              className="w-full rounded-2xl bg-[var(--primary)] py-2.5 text-xs font-bold text-[var(--primary-fg)]"
             >
               {isId ? 'Mengerti' : 'Got it'}
             </button>

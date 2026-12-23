@@ -1,42 +1,50 @@
 # AGENT.md
 
-Guidance for AI coding agents working on **MC Padel** (Next.js 15, React 19, Tailwind v4, Neon Postgres, Vercel Blob).
+Guidance for AI coding agents working on **CourtPlay** (Next.js 15, React 19, Tailwind v4, Neon Postgres, Vercel Blob).
+
+## Critical Isolation Rule (Never Break!)
+
+**CourtPlay** is a separate, public multi-user, multi-sport product evolved from **MC Padel**.
+- **GitHub:** ONLY push to `https://github.com/AbiyaMakruf/Personal-CourtPlay.git`. NEVER touch `Personal-MCPadel.git`.
+- **Vercel / Neon / Blob:** CourtPlay uses its own **brand-new Vercel project**, **brand-new Neon Postgres DB**, and **brand-new Vercel Blob store**. NEVER link to or modify `mcpadel` (`mcpadel.vercel.app` / `mcpadel.my.id`).
 
 ## Commands
 
-- `npm run dev` – dev server
+- `npm run dev` – dev server (`http://localhost:3000`)
 - `npm run build` – **must exit 0 before any deploy/commit claiming completion** (type-checks + lint)
-- `npx vercel --prod --yes` – deploy to production (https://mcpadel.vercel.app, alias https://mcpadel.my.id)
+- `npx vercel --prod --yes` – deploy to the **CourtPlay** Vercel project (verify `.vercel/project.json` first!)
+- On Windows PowerShell where `npm.ps1` / `npx.ps1` are blocked by ExecutionPolicy, invoke via `cmd /c "npm ..."` and `cmd /c "npx ..."`.
 
 ## Hard rules
 
 1. **Strict EN/ID parity.** Every user-facing string (labels, buttons, `aria-label`, placeholders, canvas text) must have both English and Indonesian via `isId = settings.language === 'id'`. No Indonesian text in `en` mode and vice versa.
-2. **Mobile-first (390px viewport).** Touch-friendly controls, no horizontal overflow. The app is used in phone browsers and iOS Add-to-Home-Screen PWA.
+2. **Mobile-first (390px viewport).** Touch-friendly controls, no horizontal overflow. The app is used in phone browsers (Android & iPhone) and iOS Add-to-Home-Screen PWA.
 3. **iOS PWA Viewport.** Never add `viewportFit: 'cover'` in `src/app/layout.tsx` while `appleWebApp.statusBarStyle: 'black-translucent'` is active — it extends the header underneath the iPhone status bar/Dynamic Island in standalone PWA mode.
-4. **Rules of Hooks.** In `src/app/tournament/[id]/page.tsx`, ALL hooks (`useState`, `useMemo`, `useEffect`, etc.) must stay **above** the first early `return` (`if (!hydrated ...)`), otherwise page refresh triggers React Error #310.
+4. **Rules of Hooks.** In `src/app/tournament/[id]/page.tsx`, ALL hooks (`useState`, `useMemo`, `useEffect`, etc.) must stay **above** the first early `return`, otherwise page refresh triggers React Error #310.
 5. **Dropdowns:** always use `src/components/SelectField.tsx`, never raw `<select>`.
 6. **Destructive actions need a confirmation modal** (delete photo, delete participant, reshuffle, etc.).
-7. **Instagram handle:** always `@mcpadelbandung` (https://www.instagram.com/mcpadelbandung).
-8. **Never commit secrets.** `.env*` is git-ignored; use `DATABASE_URL` and `BLOB_READ_WRITE_TOKEN` from env only.
+7. **Design System:** Default **Dark Mode** (`Blackout` `#0C0C0C`–`#575757` + `Lime Chartreuse` `#A3CE14` / `#D7F462` / `#F4FDCA`) with derived accessible **Light Mode** (`#F7F9F4` / `#FFFFFF` + `#5F7D0E` / `#4C6311`). Buttons using `bg-[var(--primary)]` or `bg-[var(--cta-bg)]` MUST use `text-[var(--primary-fg)]` or `text-[var(--cta-fg)]` so dark-mode Lime buttons always have dark `#0C0C0C` text.
+8. **Never commit secrets.** `.env*` and `.vercel` are git-ignored; use `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`, and `AUTH_SECRET` from env only.
 9. **Reclub import** imports player names only; never touch the tournament name.
-10. **Share image templates** must stay transparent by default (`clearRect`), have no footer text, and include the MC Padel logo.
+10. **Share image templates** must stay transparent by default (`clearRect`), have no footer text, and include the CourtPlay logo (`/brand/logo-mark.png`).
+11. **Multi-user isolation.** Every private API route must call `getCurrentUser()` and scope reads/writes to `user.id`. Only `GET /api/tournaments/[id]` stays public (read-only) for `/live/[id]`.
 
 ## Architecture notes
 
-- `src/lib/matchmaker.ts` – all pairing/scheduling logic (Americano, Mexicano family, KOTH, Knockout, Group+Knockout, `reshuffleRoundSmart`). Changes here need careful testing for repeat partners/opponents, byes and multi-court cases.
-- Leaderboard logic mirrors PDLUP (`pdlup.com`): `+M = floor(globalAvgPerGame * missedDiff)`; "By Wins" sort: wins → win rate → diff → total points → H2H → name. `computeLeaderboard` keeps **all** participants (including `left` and `inactive`) and attaches `joinedAtRound`/`leftAtRound` so `Join R#`, `Left R#`, and `Not Arrived` badges render on both Host and Live views. Do not alter without verifying against a PDLUP reference tournament.
-- `src/lib/db.ts` – Neon access (`tournaments`, `deleted_tournaments` tombstones, `site_visits`). Match scores save atomically via `PATCH /api/tournaments/[id]/match`. `GET /api/tournaments/[id]` must keep `dynamic = 'force-dynamic'` and `Cache-Control: no-store, max-age=0`.
-- `src/context/AppContext.tsx` – global state, `tournamentsRef.current` for synchronous `PUT` (`keepalive: true`, `cache: 'no-store'`), server tombstone sync for cross-device deletes, and `refreshTournaments()` for Pull-to-Refresh.
-- `src/components/PullToRefresh.tsx` & `src/components/AppShell.tsx` – iOS PWA Pull-to-Refresh dispatching `mcpadel:refresh` + `refreshTournaments()` + `router.refresh()`. Bottom nav bars use `pb-[env(safe-area-inset-bottom)]` and vertical `flex-col` icon-above-label tabs.
-- `src/components/ManageParticipantsModal.tsx` – 2-button `Active / Inactive` attendance flow (with `Not Arrived` / `Left Early` and `Catch Up Games` / `Late Normal Rotation` sub-options), dedicated Rename Participant popup modal (`text-base` input + clear `X`), and delete confirmation.
-- Host tournament view (`src/app/tournament/[id]/page.tsx`) – 3 bottom tabs (`Rounds`, `Leaderboard`, `Documentation`); summary metadata card and finished/locked banner appear on `Rounds` tab only; `TiebreakingRule` is edited in `Edit Tournament` modal (not cluttered onto the Leaderboard header).
-- Live page (`/live/[id]`) – polls every 6s and immediately on switching to `Documentation`; tabs: `Rounds`, `Leaderboard`, `Documentation` (community CTA only on `Documentation`).
-- Photos – **uncompressed** original-quality client uploads directly to Vercel Blob via `@vercel/blob/client` (`src/app/api/upload/client/route.ts`, max 25 MB) with real-time `onUploadProgress` bar animation; `PhotoLightboxModal.tsx` preserves original file extensions on download. `src/app/api/upload/route.ts` also supports `DELETE` cleanup.
-- Analytics & Storage – `VisitTracker.tsx` + `src/app/api/visit/route.ts` feed accordion visitor stats on `/profile/stats`; `src/app/api/storage-stats/route.ts` queries Vercel Blob `list()` + Neon `pg_database_size` for `/profile`.
-- `src/lib/exports.ts` – PDF/Excel export and canvas leaderboard image rendering (`renderLeaderboardCanvas`, `IMAGE_ASPECT_RATIOS`, `LEADERBOARD_IMAGE_TEMPLATES`).
+- **Routing & Flow:**
+  - `/` (`src/app/page.tsx`): unauthenticated visitors see the **CourtPlay Landing Page**; authenticated users see the **Sport Picker** (**Padel** active → `/padel`, **Badminton** disabled / Coming Soon).
+  - `/login` & `/register`: custom email + password auth backed by Neon Postgres (`users`, `sessions`) and HTTP-only session cookie `courtplay_session`.
+  - `/padel`: Padel tournament dashboard (moved from old `/`).
+  - `/create-tournament`, `/tournament/[id]`, `/profile`, `/profile/stats`, `/profile/documentation`: protected via `AppShell` (redirects to `/login` when unauthenticated).
+  - `/live/[id]`: public read-only spectator view (6s polling, Court Reveal intro).
+- `src/lib/auth.ts` – `crypto.scryptSync` password hashing, `timingSafeEqual`, DB-backed sessions (with warm-memory fallback when `DATABASE_URL` is unset).
+- `src/lib/db.ts` – Neon access (`users`, `sessions`, `tournaments` with `user_id` & `sport`, `deleted_tournaments` composite PK `(user_id, id)`, `player_aliases` composite PK `(user_id, alias)`, `site_visits`).
+- `src/lib/matchmaker.ts` – all pairing/scheduling logic (19 formats including Americano, Mexicano family, KOTH, Knockout, Group+Knockout, `reshuffleRoundSmart`).
+- `src/context/AppContext.tsx` – global state, session loading via `/api/auth/me`, `login`/`register`/`logout`, synchronous tournament sync, Pull-to-Refresh (`courtplay:refresh`).
+- `src/lib/exports.ts` & `src/lib/recapExport.ts` – PDF/Excel export and transparent PNG leaderboard/recap canvas rendering branded for CourtPlay.
+- Brand assets: `public/brand/logo-horizontal.png`, `public/brand/logo-stacked.png`, `public/brand/logo-mark.png`, and PWA icons in `public/icons/`.
 
 ## Workflow expectations
 
-- Make focused edits; keep existing style (Tailwind with CSS variables like `var(--primary)`).
-- After changes: `npm run build`, deploy if requested, then verify key routes return 200 (`/`, `/create-tournament`, `/tournament/<id>`, `/live/<id>`).
+- Always follow `.agents/rules/multi-device-workflow.md` (`git pull`, read `HANDOFF.md` at session start; `npm run build`, update `HANDOFF.md`, commit & push at session end).
 - Reply to the user concisely (user speaks Indonesian).

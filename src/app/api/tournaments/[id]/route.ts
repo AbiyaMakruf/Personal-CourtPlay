@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { del, list } from '@vercel/blob';
+import { getCurrentUser } from '@/lib/auth';
 import {
   dbDeleteTournament,
   dbGetTournament,
@@ -7,7 +8,7 @@ import {
   deleteWarmCacheTournament,
   getWarmCacheTournament,
   isDbConfigured,
-  setWarmCacheTournament,
+  upsertWarmCacheTournament,
 } from '@/lib/db';
 import { Tournament } from '@/types/tournament';
 
@@ -46,6 +47,7 @@ async function deleteTournamentBlobs(id: string, existingPhotos?: string[]): Pro
 
 export const dynamic = 'force-dynamic';
 
+// Public read endpoint for spectator /live/[id] views.
 export async function GET(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
@@ -83,6 +85,11 @@ export async function PUT(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const { id } = await context.params;
   let body: { tournament?: Tournament; expectedUpdatedAt?: string } | null = null;
   try {
@@ -95,11 +102,26 @@ export async function PUT(
   }
 
   if (!isDbConfigured()) {
-    setWarmCacheTournament(body.tournament);
+    const result = upsertWarmCacheTournament(user.id, body.tournament, body.expectedUpdatedAt);
+    if (result.status === 'forbidden') {
+      return NextResponse.json({ configured: false, error: 'Forbidden' }, { status: 403 });
+    }
+    if (result.status === 'deleted') {
+      return NextResponse.json({ configured: false, saved: false, deleted: true });
+    }
+    if (result.status === 'conflict') {
+      return NextResponse.json(
+        { configured: false, conflict: true, tournament: result.serverTournament },
+        { status: 409, headers: { 'Cache-Control': 'no-store, max-age=0' } }
+      );
+    }
     return NextResponse.json({ configured: false, saved: true, fallback: 'memory' });
   }
   try {
-    const result = await dbUpsertTournament(body.tournament, body.expectedUpdatedAt);
+    const result = await dbUpsertTournament(user.id, body.tournament, body.expectedUpdatedAt);
+    if (result.status === 'forbidden') {
+      return NextResponse.json({ configured: true, error: 'Forbidden' }, { status: 403 });
+    }
     if (result.status === 'deleted') {
       return NextResponse.json({ configured: true, saved: false, deleted: true });
     }
@@ -123,18 +145,33 @@ export async function DELETE(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   const { id } = await context.params;
   if (!isDbConfigured()) {
     const existing = getWarmCacheTournament(id);
-    deleteWarmCacheTournament(id);
-    await deleteTournamentBlobs(id, existing?.photos);
-    return NextResponse.json({ configured: false, deleted: true });
+    const result = deleteWarmCacheTournament(user.id, id);
+    if (result === 'forbidden') {
+      return NextResponse.json({ configured: false, error: 'Forbidden' }, { status: 403 });
+    }
+    if (result === 'deleted') {
+      await deleteTournamentBlobs(id, existing?.photos);
+    }
+    return NextResponse.json({ configured: false, deleted: result === 'deleted' });
   }
   try {
     const existing = await dbGetTournament(id);
-    await dbDeleteTournament(id);
-    await deleteTournamentBlobs(id, existing?.photos);
-    return NextResponse.json({ configured: true, deleted: true });
+    const result = await dbDeleteTournament(user.id, id);
+    if (result === 'forbidden') {
+      return NextResponse.json({ configured: true, error: 'Forbidden' }, { status: 403 });
+    }
+    if (result === 'deleted') {
+      await deleteTournamentBlobs(id, existing?.photos);
+    }
+    return NextResponse.json({ configured: true, deleted: result === 'deleted' });
   } catch (err) {
     console.error('DELETE /api/tournaments/[id] error:', err);
     return NextResponse.json(
