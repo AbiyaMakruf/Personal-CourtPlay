@@ -120,11 +120,7 @@ export default function ScoreboardModal({
     target: 4,
   };
 
-  const [scoreA, setScoreA] = useState<number>(match.scoreA);
-  const [scoreB, setScoreB] = useState<number>(match.scoreB);
-  const [showPointTracker, setShowPointTracker] = useState(false);
-
-  const [sets, setSets] = useState<SetScore[]>(
+  const initialSets: SetScore[] =
     match.sets && match.sets.length > 0
       ? isBadminton && match.sets.length < 3
         ? [...match.sets, ...Array.from({ length: 3 - match.sets.length }, () => ({ teamA: 0, teamB: 0 }))]
@@ -132,7 +128,17 @@ export default function ScoreboardModal({
       : Array.from({ length: tournament.settings.setsPerMatch || 3 }, () => ({
           teamA: 0,
           teamB: 0,
-        }))
+        }));
+
+  const [scoreA, setScoreA] = useState<number>(match.scoreA);
+  const [scoreB, setScoreB] = useState<number>(match.scoreB);
+  const [badmScoreAInput, setBadmScoreAInput] = useState<string>(String(match.scoreA));
+  const [badmScoreBInput, setBadmScoreBInput] = useState<string>(String(match.scoreB));
+  const [showPointTracker, setShowPointTracker] = useState(false);
+
+  const [sets, setSets] = useState<SetScore[]>(initialSets);
+  const [badmSetInputs, setBadmSetInputs] = useState<{ teamA: string; teamB: string }[]>(() =>
+    initialSets.map((s) => ({ teamA: String(s.teamA), teamB: String(s.teamB) }))
   );
 
   const [normalState, setNormalState] = useState(
@@ -267,12 +273,25 @@ export default function ScoreboardModal({
     setScoreB(winsB);
   };
 
-  const adjustBadmintonSinglePoint = (side: 'A' | 'B', delta: number) => {
-    haptic();
+  const handleBadmintonSingleInput = (side: 'A' | 'B', raw: string) => {
+    const digits = raw.replace(/[^0-9]/g, '');
+    if (digits === '') {
+      if (side === 'A') {
+        setBadmScoreAInput('');
+        setScoreA(0);
+      } else {
+        setBadmScoreBInput('');
+        setScoreB(0);
+      }
+      return;
+    }
+    const clamped = Math.max(0, Math.min(badmConfig.maxCap, parseInt(digits, 10) || 0));
     if (side === 'A') {
-      setScoreA((prev) => Math.max(0, Math.min(badmConfig.maxCap, prev + delta)));
+      setBadmScoreAInput(String(clamped));
+      setScoreA(clamped);
     } else {
-      setScoreB((prev) => Math.max(0, Math.min(badmConfig.maxCap, prev + delta)));
+      setBadmScoreBInput(String(clamped));
+      setScoreB(clamped);
     }
   };
 
@@ -282,21 +301,15 @@ export default function ScoreboardModal({
     if (side === 'A') {
       const needed = deuce ? Math.min(maxCap, Math.max(tgt, scoreB + 2)) : tgt;
       setScoreA(needed);
+      setBadmScoreAInput(String(needed));
     } else {
       const needed = deuce ? Math.min(maxCap, Math.max(tgt, scoreA + 2)) : tgt;
       setScoreB(needed);
+      setBadmScoreBInput(String(needed));
     }
   };
 
-  const updateBadmintonSetScore = (idx: number, nextA: number, nextB: number) => {
-    haptic();
-    const clampedA = Math.max(0, Math.min(badmConfig.maxCap, nextA));
-    const clampedB = Math.max(0, Math.min(badmConfig.maxCap, nextB));
-    const updated = sets.map((s, i) =>
-      i === idx ? { teamA: clampedA, teamB: clampedB } : s
-    );
-    setSets(updated);
-
+  const recomputeBadmintonSetMatchScore = (updated: SetScore[]) => {
     const g1W = updated[0] ? getBadmintonWinner(updated[0].teamA, updated[0].teamB) : null;
     const g2W = updated[1] ? getBadmintonWinner(updated[1].teamA, updated[1].teamB) : null;
     const g3Active =
@@ -313,6 +326,63 @@ export default function ScoreboardModal({
     }
     setScoreA(winsA);
     setScoreB(winsB);
+  };
+
+  const updateBadmintonSetScore = (idx: number, nextA: number, nextB: number) => {
+    haptic();
+    const clampedA = Math.max(0, Math.min(badmConfig.maxCap, nextA));
+    const clampedB = Math.max(0, Math.min(badmConfig.maxCap, nextB));
+    const updated = sets.map((s, i) =>
+      i === idx ? { teamA: clampedA, teamB: clampedB } : s
+    );
+    setSets(updated);
+    setBadmSetInputs((prev) =>
+      prev.map((inp, i) =>
+        i === idx ? { teamA: String(clampedA), teamB: String(clampedB) } : inp
+      )
+    );
+    recomputeBadmintonSetMatchScore(updated);
+  };
+
+  const handleBadmintonSetInput = (idx: number, side: 'A' | 'B', raw: string) => {
+    const digits = raw.replace(/[^0-9]/g, '');
+    const numericVal =
+      digits === ''
+        ? 0
+        : Math.max(0, Math.min(badmConfig.maxCap, parseInt(digits, 10) || 0));
+    const displayVal = digits === '' ? '' : String(numericVal);
+
+    setBadmSetInputs((prev) =>
+      prev.map((inp, i) =>
+        i === idx
+          ? side === 'A'
+            ? { ...inp, teamA: displayVal }
+            : { ...inp, teamB: displayVal }
+          : inp
+      )
+    );
+
+    const updated = sets.map((s, i) =>
+      i === idx
+        ? side === 'A'
+          ? { ...s, teamA: numericVal }
+          : { ...s, teamB: numericVal }
+        : s
+    );
+    setSets(updated);
+    recomputeBadmintonSetMatchScore(updated);
+  };
+
+  const syncBadmintonSetInput = (idx: number, side: 'A' | 'B', val: number) => {
+    setBadmSetInputs((prev) =>
+      prev.map((inp, i) =>
+        i === idx
+          ? side === 'A'
+            ? { ...inp, teamA: String(val) }
+            : { ...inp, teamB: String(val) }
+          : inp
+      )
+    );
   };
 
   const handleSave = (markFinished: boolean) => {
@@ -466,7 +536,7 @@ export default function ScoreboardModal({
               )}
 
               <div className="grid grid-cols-2 gap-3">
-                {/* Side A Independent Counter */}
+                {/* Side A Direct Score Input */}
                 <div
                   className={`flex flex-col items-center gap-3 rounded-3xl border p-4 transition ${
                     winner === 'A'
@@ -477,27 +547,22 @@ export default function ScoreboardModal({
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate max-w-full">
                     {isId ? 'Tim A' : 'Side A'}
                   </span>
-                  <div className="font-display text-4xl font-extrabold text-[var(--primary)]">
-                    {scoreA}
-                  </div>
-                  <div className="flex items-center justify-center gap-2">
-                    <button
-                      type="button"
-                      aria-label={isId ? 'Kurangi poin Tim A' : 'Decrease Side A points'}
-                      onClick={() => adjustBadmintonSinglePoint('A', -1)}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-warm)] bg-[var(--bg-elevated)] active:scale-95 transition"
-                    >
-                      <Minus className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={isId ? 'Tambah poin Tim A' : 'Increase Side A points'}
-                      onClick={() => adjustBadmintonSinglePoint('A', 1)}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary)] text-[var(--primary-fg)] active:scale-95 transition"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
-                  </div>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    enterKeyHint="next"
+                    aria-label={isId ? 'Skor Tim A' : 'Side A score'}
+                    placeholder="0"
+                    value={badmScoreAInput}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onChange={(e) => handleBadmintonSingleInput('A', e.target.value)}
+                    onBlur={() => setBadmScoreAInput(String(scoreA))}
+                    className="h-16 w-full max-w-[124px] rounded-2xl border-2 border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-2 text-center font-display text-4xl font-extrabold text-[var(--primary)] placeholder:text-[var(--text-muted)]/40 outline-none focus:border-[var(--primary)] focus:bg-[var(--bg-elevated)] transition"
+                  />
+                  <span className="text-[10px] font-semibold text-[var(--text-muted)]">
+                    {isId ? `Ketik skor (0–${badmConfig.maxCap})` : `Type score (0–${badmConfig.maxCap})`}
+                  </span>
                   <button
                     type="button"
                     onClick={() => quickWinBadmintonSingle('A')}
@@ -507,7 +572,7 @@ export default function ScoreboardModal({
                   </button>
                 </div>
 
-                {/* Side B Independent Counter */}
+                {/* Side B Direct Score Input */}
                 <div
                   className={`flex flex-col items-center gap-3 rounded-3xl border p-4 transition ${
                     winner === 'B'
@@ -518,31 +583,26 @@ export default function ScoreboardModal({
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] truncate max-w-full">
                     {isId ? 'Tim B' : 'Side B'}
                   </span>
-                  <div className="font-display text-4xl font-extrabold text-[var(--primary)]">
-                    {scoreB}
-                  </div>
-                  <div className="flex items-center justify-center gap-2">
-                    <button
-                      type="button"
-                      aria-label={isId ? 'Kurangi poin Tim B' : 'Decrease Side B points'}
-                      onClick={() => adjustBadmintonSinglePoint('B', -1)}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-warm)] bg-[var(--bg-elevated)] active:scale-95 transition"
-                    >
-                      <Minus className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={isId ? 'Tambah poin Tim B' : 'Increase Side B points'}
-                      onClick={() => adjustBadmintonSinglePoint('B', 1)}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--gold)] text-[#2A1215] active:scale-95 transition"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
-                  </div>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    enterKeyHint="done"
+                    aria-label={isId ? 'Skor Tim B' : 'Side B score'}
+                    placeholder="0"
+                    value={badmScoreBInput}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onChange={(e) => handleBadmintonSingleInput('B', e.target.value)}
+                    onBlur={() => setBadmScoreBInput(String(scoreB))}
+                    className="h-16 w-full max-w-[124px] rounded-2xl border-2 border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-2 text-center font-display text-4xl font-extrabold text-[var(--gold)] placeholder:text-[var(--text-muted)]/40 outline-none focus:border-[var(--gold)] focus:bg-[var(--bg-elevated)] transition"
+                  />
+                  <span className="text-[10px] font-semibold text-[var(--text-muted)]">
+                    {isId ? `Ketik skor (0–${badmConfig.maxCap})` : `Type score (0–${badmConfig.maxCap})`}
+                  </span>
                   <button
                     type="button"
                     onClick={() => quickWinBadmintonSingle('B')}
-                    className="w-full rounded-xl border border-[var(--gold)]/60 bg-[var(--gold-soft)] py-2 text-[11px] font-extrabold text-[#2A1215] active:scale-95 transition"
+                    className="w-full rounded-xl border border-[var(--gold)]/60 bg-[var(--gold-soft)] py-2 text-[11px] font-extrabold text-[var(--gold)] active:scale-95 transition"
                   >
                     {isId ? `Menang ${badmConfig.targetPoints}` : `Win ${badmConfig.targetPoints}`}
                   </button>
@@ -815,51 +875,56 @@ export default function ScoreboardModal({
                           : 'border-[var(--border-warm)]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => updateBadmintonSetScore(idx, set.teamA - 1, set.teamB)}
-                            className="h-9 w-9 rounded-xl border border-[var(--border-warm)] flex items-center justify-center active:scale-95 transition"
-                          >
-                            <Minus className="h-3.5 w-3.5" />
-                          </button>
-                          <span className="w-8 text-center font-display text-xl font-extrabold text-[var(--primary)]">
-                            {set.teamA}
+                      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+                        <div className="flex flex-col items-center gap-1">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                            {isId ? 'Tim A' : 'Side A'}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => updateBadmintonSetScore(idx, set.teamA + 1, set.teamB)}
-                            className="h-9 w-9 rounded-xl bg-[var(--primary)] text-[var(--primary-fg)] flex items-center justify-center active:scale-95 transition"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                          </button>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            enterKeyHint="next"
+                            aria-label={
+                              isId ? `Skor Game ${idx + 1} Tim A` : `Game ${idx + 1} Side A score`
+                            }
+                            placeholder="0"
+                            value={badmSetInputs[idx]?.teamA ?? String(set.teamA)}
+                            onFocus={(e) => e.currentTarget.select()}
+                            onChange={(e) => handleBadmintonSetInput(idx, 'A', e.target.value)}
+                            onBlur={() => syncBadmintonSetInput(idx, 'A', set.teamA)}
+                            className="h-12 w-full max-w-[96px] rounded-2xl border-2 border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-2 text-center font-display text-2xl font-extrabold text-[var(--primary)] placeholder:text-[var(--text-muted)]/40 outline-none focus:border-[var(--primary)] focus:bg-[var(--bg-elevated)] transition"
+                          />
                         </div>
 
-                        <div className="text-center">
+                        <div className="text-center pt-4">
                           <span className="block text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
                             Game {idx + 1}
                           </span>
+                          <span className="block text-[10px] font-semibold text-[var(--text-muted)]/80">
+                            0–{badmConfig.maxCap}
+                          </span>
                         </div>
 
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => updateBadmintonSetScore(idx, set.teamA, set.teamB - 1)}
-                            className="h-9 w-9 rounded-xl border border-[var(--border-warm)] flex items-center justify-center active:scale-95 transition"
-                          >
-                            <Minus className="h-3.5 w-3.5" />
-                          </button>
-                          <span className="w-8 text-center font-display text-xl font-extrabold text-[var(--primary)]">
-                            {set.teamB}
+                        <div className="flex flex-col items-center gap-1">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                            {isId ? 'Tim B' : 'Side B'}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => updateBadmintonSetScore(idx, set.teamA, set.teamB + 1)}
-                            className="h-9 w-9 rounded-xl bg-[var(--gold)] text-[#2A1215] flex items-center justify-center active:scale-95 transition"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                          </button>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            enterKeyHint="done"
+                            aria-label={
+                              isId ? `Skor Game ${idx + 1} Tim B` : `Game ${idx + 1} Side B score`
+                            }
+                            placeholder="0"
+                            value={badmSetInputs[idx]?.teamB ?? String(set.teamB)}
+                            onFocus={(e) => e.currentTarget.select()}
+                            onChange={(e) => handleBadmintonSetInput(idx, 'B', e.target.value)}
+                            onBlur={() => syncBadmintonSetInput(idx, 'B', set.teamB)}
+                            className="h-12 w-full max-w-[96px] rounded-2xl border-2 border-[var(--border-warm)] bg-[var(--bg-surface-soft)] px-2 text-center font-display text-2xl font-extrabold text-[var(--gold)] placeholder:text-[var(--text-muted)]/40 outline-none focus:border-[var(--gold)] focus:bg-[var(--bg-elevated)] transition"
+                          />
                         </div>
                       </div>
 
@@ -899,7 +964,7 @@ export default function ScoreboardModal({
                               : tgt;
                             updateBadmintonSetScore(idx, set.teamA, needed);
                           }}
-                          className="rounded-lg border border-[var(--gold)]/55 bg-[var(--gold-soft)] px-2.5 py-1 text-[10px] font-bold text-[#2A1215]"
+                          className="rounded-lg border border-[var(--gold)]/55 bg-[var(--gold-soft)] px-2.5 py-1 text-[10px] font-bold text-[var(--gold)]"
                         >
                           {isId ? `Tim B ${badmConfig.targetPoints}` : `Side B ${badmConfig.targetPoints}`}
                         </button>
@@ -1011,7 +1076,10 @@ export default function ScoreboardModal({
                 haptic();
                 setScoreA(0);
                 setScoreB(0);
+                setBadmScoreAInput('0');
+                setBadmScoreBInput('0');
                 setSets(sets.map(() => ({ teamA: 0, teamB: 0 })));
+                setBadmSetInputs(sets.map(() => ({ teamA: '0', teamB: '0' })));
                 setNormalState({ pointsA: 0, pointsB: 0, gamesA: 0, gamesB: 0 });
               }}
               className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-surface)] py-3 text-xs sm:text-sm font-bold"

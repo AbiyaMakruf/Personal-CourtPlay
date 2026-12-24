@@ -1,7 +1,7 @@
 # Project Handoff — CourtPlay
 
-- **Last Updated:** 2026-12-23 22:35 +07:00
-- **Last Device:** Windows
+- **Last Updated:** 2026-12-24 14:41 +07:00
+- **Last Device:** Remote Linux (Antigravity Devbox)
 - **Active Branch:** `main`
 - **GitHub Remote:** `https://github.com/AbiyaMakruf/Personal-CourtPlay.git` (strictly isolated from `Personal-MCPadel.git`)
 - **Live Production URL:** `https://courtplay-nine.vercel.app`
@@ -15,6 +15,11 @@
 - CourtPlay uses its own **new** Vercel project (`courtplay`), **new** Neon Postgres DB, and **new** Vercel Blob store.
 
 ## Completed
+- **Badminton Direct-Type Score Input (`src/components/ScoreboardModal.tsx`):**
+  - Replaced `+` / `-` stepper buttons with direct typable numeric `<input>` fields (`inputMode="numeric"`, `pattern="[0-9]*"`) for both Badminton scoring modes: **Single Game Rally Point** (`points`) and **BWF Best of 3 Games** (`games_sets`).
+  - Added smooth draft string input handling (select-on-focus, allows clearing while typing, clamps to `0..maxCap`, normalizes on blur, and syncs with Quick Win and Reset buttons) while leaving Padel scoring controls untouched.
+  - Improved contrast on Side B quick-win buttons in dark/light mode (`text-[var(--gold)]` on `bg-[var(--gold-soft)]`).
+  - Verified with `npm run build` (exit code `0`).
 - **v2 — Public UX Cleanup, Badminton Module & Admin Dashboard:**
   - **Public UX & Minimal Navigation (`AppShell.tsx`, `profile/page.tsx`, `profile/stats/page.tsx`, `profile/documentation/page.tsx`):**
     - Simplified bottom nav to **Home (`/`)** & **Profile (`/profile`)** (+ **Admin (`/admin`)** shown strictly when `user.role === 'admin'`).
